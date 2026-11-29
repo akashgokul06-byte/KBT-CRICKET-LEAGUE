@@ -1208,14 +1208,20 @@ async function drainPendingBeforeEnd(){
   try{
     const queue=getPendingQueue().filter(x=>String(x.matchId)===String(state.matchId));
     if(queue.length){
-      setSyncStatus('• Saving '+queue.length+' queued balls…','saving');
-      const result=await call('recordDeliveriesBatch',queue);
-      const committed=new Set((result&&result.committedActionIds)||[]);
-      if(committed.size){
-        setPendingQueue(getPendingQueue().filter(x=>!committed.has(x.actionId)));
-      }
-      if(committed.size!==queue.length){
-        throw new Error('Only '+committed.size+' of '+queue.length+' queued deliveries were confirmed. Please retry before ending the innings.');
+      const chunkSize=8;
+      let saved=0;
+      for(let i=0;i<queue.length;i+=chunkSize){
+        const chunk=queue.slice(i,i+chunkSize);
+        setSyncStatus('• Saving '+Math.min(i+chunk.length,queue.length)+'/'+queue.length+' queued balls…','saving');
+        const result=await call('recordDeliveriesBatch',chunk);
+        const committed=new Set((result&&result.committedActionIds)||[]);
+        if(committed.size){
+          saved+=committed.size;
+          setPendingQueue(getPendingQueue().filter(x=>!committed.has(x.actionId)));
+        }
+        if(committed.size!==chunk.length){
+          throw new Error('Only '+saved+' of '+queue.length+' queued deliveries were confirmed. Please retry before ending the innings.');
+        }
       }
     }
     state.match=normalizeMatchData(await call('getMatch',state.matchId));
