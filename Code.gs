@@ -467,6 +467,14 @@ function recordDelivery(d,batchMode){
       d.nextStriker||'',d.nextNonStriker||'',d.nextBowler||'',now
     ]);
 
+    if(batchMode){
+      if(actionId){
+        const props=PropertiesService.getScriptProperties();
+        const key='KBT_ACTION_'+actionId.replace(/[^A-Za-z0-9_-]/g,'').slice(0,180);
+        props.setProperty(key,id);
+      }
+      return {ok:true,deliveryId:id,actionId};
+    }
     if(!batchMode){
       rebuildInnings_(d.matchId,no);
       appendEvent_(d.matchId,no,'DELIVERY',d);
