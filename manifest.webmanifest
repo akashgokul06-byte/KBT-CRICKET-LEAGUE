@@ -2,25 +2,25 @@
   "name": "KBT Cricket League",
   "short_name": "KBT League",
   "description": "KBT Cricket League — Kadambathur",
-  "id": "./",
-  "start_url": "./",
-  "scope": "./",
+  "id": "/KBT-CRICKET-LEAGUE/",
+  "start_url": "/KBT-CRICKET-LEAGUE/",
+  "scope": "/KBT-CRICKET-LEAGUE/",
   "display": "standalone",
   "orientation": "any",
   "background_color": "#081022",
   "theme_color": "#168a24",
   "icons": [
     {
-      "src": "kbt-logo.jpg",
-      "sizes": "640x640",
-      "type": "image/jpeg",
+      "src": "kbt-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
       "purpose": "any"
     },
     {
       "src": "kbt-logo.jpg",
       "sizes": "640x640",
       "type": "image/jpeg",
-      "purpose": "maskable"
+      "purpose": "any"
     }
   ]
 }
