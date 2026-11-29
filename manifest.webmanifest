@@ -8,8 +8,14 @@
   "display": "standalone",
   "orientation": "any",
   "background_color": "#081022",
-  "theme_color": "#168a24",
+  "theme_color": "#081022",
   "icons": [
+    {
+      "src": "kbt-logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
     {
       "src": "kbt-icon-192.png",
       "sizes": "192x192",
