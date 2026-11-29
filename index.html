@@ -1231,8 +1231,14 @@ async function endInningsUI(){
     await drainPendingBeforeEnd();
     // Re-check the selected innings after cloud reconciliation, rather than using stale local status.
     const freshLive=currentInnings();
-    if(!freshLive||Number(freshLive.InningsNo)!==no||String(freshLive.Status||'')!=='LIVE')
-      throw new Error('The innings is no longer live in the cloud. Refresh the match and check its status.');
+    if(!freshLive||Number(freshLive.InningsNo)!==no)
+      throw new Error('The selected innings could not be confirmed in the cloud. Refresh the match and check its status.');
+    if(String(freshLive.Status||'')!=='LIVE'){
+      state.live=freshLive;
+      renderLive();
+      toast('The innings has already ended automatically after the saved deliveries.');
+      return;
+    }
     await call('endInnings',state.matchId,no);
     state.match=normalizeMatchData(await call('getMatch',state.matchId));
     const ended=(state.match?.innings||[]).find(x=>Number(x.InningsNo||x.inningsNo)===no&&String(x.Type||x.type||'NORMAL')!=='SUPER_OVER');
