@@ -25,7 +25,7 @@ function handleApiRequest_(p){
   var result;
   try{
     var fn=String(p.fn||'');
-    var allowed={getBootstrap:1,getTeams:1,getPlayers:1,getNextMatchNumber:1,createTeam:1,renameTeam:1,savePlayer:1,deactivatePlayer:1,deletePlayer:1,movePlayer:1,switchPlayerTeam:1,createMatch:1,addPlayerToMatch:1,deleteMatch:1,updateMatch:1,setToss:1,getMatches:1,getMatch:1,resumeMatch:1,resumeInnings:1,startInnings:1,updateParticipants:1,updateInningsParticipants:1,endInnings:1,recordDelivery:1,undoLastDelivery:1,playerMatchEvent:1,returnPlayerToMatch:1,finishMatch:1,startSuperOver:1,getSuperOverTarget:1,generateReport:1,generateMatchReport:1,renameReportFile:1,getPdfBase64:1,getStatistics:1,setupApp:1,saveRule:1,deleteRule:1};
+    var allowed={getBootstrap:1,getTeams:1,getPlayers:1,getNextMatchNumber:1,createTeam:1,renameTeam:1,savePlayer:1,deactivatePlayer:1,deletePlayer:1,movePlayer:1,switchPlayerTeam:1,createMatch:1,addPlayerToMatch:1,deleteMatch:1,updateMatch:1,setToss:1,getMatches:1,getMatch:1,resumeMatch:1,resumeInnings:1,startInnings:1,updateParticipants:1,updateInningsParticipants:1,endInnings:1,recordDelivery:1,recordDeliveriesBatch:1,undoLastDelivery:1,playerMatchEvent:1,returnPlayerToMatch:1,finishMatch:1,startSuperOver:1,getSuperOverTarget:1,generateReport:1,generateMatchReport:1,renameReportFile:1,getPdfBase64:1,getStatistics:1,setupApp:1,saveRule:1,deleteRule:1};
     if(!allowed[fn]) throw new Error('API action not allowed: '+fn);
     var args=p.args?JSON.parse(p.args):[];if(!Array.isArray(args))throw new Error('Invalid API arguments.');
     if(fn==='switchPlayerTeam')fn='movePlayer';
@@ -413,7 +413,7 @@ function findLatestInnings_(matchId,no){
 }
 
 /* ---------- DELIVERY / UNDO ---------- */
-function recordDelivery(d){
+function recordDelivery(d,batchMode){
   const lock=LockService.getScriptLock();lock.waitLock(15000);
   try{
     const no=Number(d.inningsNo);
@@ -428,6 +428,7 @@ function recordDelivery(d){
       const key='KBT_ACTION_'+actionId.replace(/[^A-Za-z0-9_-]/g,'').slice(0,180);
       const prior=props.getProperty(key);
       if(prior){
+        if(batchMode)return {ok:true,deliveryId:prior,duplicate:true};
         const existing=getMatch(d.matchId);
         const ii=existing.innings.find(x=>Number(x.InningsNo)===no);
         return {ok:true,deliveryId:prior,state:existing.state,inning:ii||null,duplicate:true};
@@ -466,20 +467,21 @@ function recordDelivery(d){
       d.nextStriker||'',d.nextNonStriker||'',d.nextBowler||'',now
     ]);
 
-    rebuildInnings_(d.matchId,no);
-    appendEvent_(d.matchId,no,'DELIVERY',d);
+    if(!batchMode){
+      rebuildInnings_(d.matchId,no);
+      appendEvent_(d.matchId,no,'DELIVERY',d);
+    }
 
     // Read the rebuilt inning once and determine whether this innings has ended.
-    let latest=getMatch(d.matchId);
+    let latest=batchMode?null:getMatch(d.matchId);
     let inning=latest.innings.find(x=>Number(x.InningsNo)===no);
     const runs=Number(inning?.Runs||0), legal=Number(inning?.LegalBalls||0);
     const wickets=Number(inning?.Wickets||0), limit=Number(inning?.OversLimit||0);
     const target=Number(inning?.Target||0);
 
-    // Innings 4: target alone ends the chase immediately.
-    // If target is not reached, the fourth innings also ends at its over limit.
-    const targetReached=(no===4 && target>0 && runs>=target);
-    const overLimitReached=(limit>0 && legal>=limit*6);
+    // In batch mode the final aggregate is rebuilt once by recordDeliveriesBatch().
+    const targetReached=(!batchMode && no===4 && target>0 && runs>=target);
+    const overLimitReached=(!batchMode && limit>0 && legal>=limit*6);
 
     if(targetReached || overLimitReached){
       const row=findLatestInnings_(d.matchId,no);
@@ -502,15 +504,68 @@ function recordDelivery(d){
       appendEvent_(d.matchId,no,'AUTO_END_INNINGS',{reason:targetReached?'TARGET_REACHED':'OVER_LIMIT',runs,legal});
     }
 
-    latest=getMatch(d.matchId);
-    inning=latest.innings.find(x=>Number(x.InningsNo)===no);
     if(actionId){
       const props=PropertiesService.getScriptProperties();
       const key='KBT_ACTION_'+actionId.replace(/[^A-Za-z0-9_-]/g,'').slice(0,180);
       props.setProperty(key,id);
     }
+    if(batchMode)return {ok:true,deliveryId:id,actionId};
+    latest=getMatch(d.matchId);
+    inning=latest.innings.find(x=>Number(x.InningsNo)===no);
     return {ok:true,deliveryId:id,state:latest.state,inning:inning||null};
   }finally{lock.releaseLock();}
+}
+
+
+/**
+ * Saves queued local-first deliveries in one API round trip.
+ * Delivery order and action-id idempotency are preserved. Rebuilds the innings
+ * aggregate once after the batch instead of once per ball.
+ */
+function recordDeliveriesBatch(items){
+  if(!Array.isArray(items)||!items.length) return {ok:true,committedActionIds:[]};
+  if(items.length>100) throw Error('A scoring batch cannot exceed 100 deliveries.');
+  const matchId=String(items[0].matchId||''), no=Number(items[0].inningsNo);
+  if(!matchId||!no) throw Error('Invalid match or innings in scoring batch.');
+  if(items.some(x=>String(x.matchId)!==matchId||Number(x.inningsNo)!==no))
+    throw Error('Queued deliveries must belong to the same match and innings.');
+  const committed=[];
+  items.forEach(item=>{
+    const r=recordDelivery(item,true);
+    if(r&&r.actionId) committed.push(r.actionId);
+    else if(item.actionId) committed.push(item.actionId);
+  });
+  if(committed.length){
+    rebuildInnings_(matchId,no);
+    items.forEach(item=>appendEvent_(matchId,no,'DELIVERY',item));
+    const latest=getMatch(matchId);
+    let inning=latest.innings.find(x=>Number(x.InningsNo)===no);
+    const runs=Number(inning&&inning.Runs||0), legal=Number(inning&&inning.LegalBalls||0);
+    const limit=Number(inning&&inning.OversLimit||0), target=Number(inning&&inning.Target||0);
+    const targetReached=(no===4&&target>0&&runs>=target);
+    const overLimitReached=(limit>0&&legal>=limit*6);
+    if(targetReached||overLimitReached){
+      const row=findLatestInnings_(matchId,no);
+      if(row){
+        row.sheet.getRange(row.row,row.idx.Status+1).setValue('ENDED');
+        row.sheet.getRange(row.row,row.idx.UpdatedAt+1).setValue(new Date());
+        const ctx=calculateContext_(matchId,no);
+        row.sheet.getRange(row.row,row.idx.Lead+1).setValue(ctx.lead);
+        row.sheet.getRange(row.row,row.idx.Target+1).setValue(ctx.target);
+      }
+      if(no===4){
+        const result=targetReached?String(inning.BattingTeam)+' won — target '+target+' reached':'Innings 4 completed — '+String(inning.BattingTeam)+' did not reach target '+target;
+        updateMatch(matchId,{Status:'COMPLETED',Result:result,CurrentInnings:4});
+        appendEvent_(matchId,no,'MATCH_COMPLETED',{reason:targetReached?'TARGET_REACHED':'OVER_LIMIT',result,target});
+      }
+      appendEvent_(matchId,no,'AUTO_END_INNINGS',{reason:targetReached?'TARGET_REACHED':'OVER_LIMIT',runs,legal});
+      const refreshed=getMatch(matchId);
+      inning=refreshed.innings.find(x=>Number(x.InningsNo)===no);
+      return {ok:true,committedActionIds:committed,state:refreshed.state,inning:inning||null,autoEnded:true};
+    }
+    return {ok:true,committedActionIds:committed,state:latest.state,inning:inning||null};
+  }
+  return {ok:true,committedActionIds:[]};
 }
 
 function undoLastDelivery(matchId,no){
