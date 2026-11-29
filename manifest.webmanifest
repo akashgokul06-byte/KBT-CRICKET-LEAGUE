@@ -1,0 +1,14 @@
+{
+  "name": "KBT Cricket League",
+  "short_name": "KBT League",
+  "description": "KBT Cricket League — Kadambathur",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#081022",
+  "theme_color": "#101a35",
+  "icons": [
+    {"src":"icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}
+  ]
+}
