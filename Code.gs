@@ -537,15 +537,15 @@ function recordDeliveriesBatch(items){
   if(!matchId||!no) throw Error('Invalid match or innings in scoring batch.');
   if(items.some(x=>String(x.matchId)!==matchId||Number(x.inningsNo)!==no))
     throw Error('Queued deliveries must belong to the same match and innings.');
-  const committed=[];
+  const committed=[],newItems=[];
   items.forEach(item=>{
     const r=recordDelivery(item,true);
-    if(r&&r.actionId) committed.push(r.actionId);
+    if(r&&r.actionId){committed.push(r.actionId);if(!r.duplicate)newItems.push(item);}
     else if(item.actionId) committed.push(item.actionId);
   });
   if(committed.length){
     rebuildInnings_(matchId,no);
-    items.forEach(item=>appendEvent_(matchId,no,'DELIVERY',item));
+    newItems.forEach(item=>appendEvent_(matchId,no,'DELIVERY',item));
     const latest=getMatch(matchId);
     let inning=latest.innings.find(x=>Number(x.InningsNo)===no);
     const runs=Number(inning&&inning.Runs||0), legal=Number(inning&&inning.LegalBalls||0);
