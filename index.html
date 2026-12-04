@@ -56,7 +56,7 @@
 <section id="live" class="page"><div id="liveRoot"></div></section>
 </main></div><div id="modal" class="modal"><div class="modalBox"><div class="modalHead"><h2 id="modalTitle">KBT</h2><button class="close" onclick="closeModal()">×</button></div><div id="modalBody" style="margin-top:18px"></div></div></div><div id="loading" class="loading"><div class="spinner"></div></div><div id="toast" class="toast"></div><div class="connection">• Synced</div>
 <script>
-const $=id=>document.getElementById(id);const state={data:null,match:null,live:null,stat:'all',lastAction:null,deliveryBusy:false,_localSetup:null,_setupSyncPromise:null,_syncing:false,_inFlightActionId:null,_undoAfterSync:null};
+const $=id=>document.getElementById(id);const state={data:null,match:null,live:null,stat:'all',lastAction:null,deliveryBusy:false,_localSetup:null,_setupSyncPromise:null,_syncing:false,_inFlightActionId:null,_undoAfterSync:[],_inFlightIds:new Set(),_undoInFlight:0,_ending:false};
 function normalizeDeliveryData(x){
   if(!x)return x;
   return Object.assign({},x,{
@@ -1012,67 +1012,74 @@ async function flushQueue(){
   }
   const q=getPendingQueue().filter(x=>String(x.matchId)===String(state.matchId));
   if(!q.length){
-    setSyncStatus('• Synced','synced');
+    if(!state._undoInFlight)setSyncStatus('• Synced','synced');
     return;
   }
-
   state._syncing=true;
   setSyncStatus('• Saving…','saving');
-
   try{
-    // FIFO: cloud writes remain ordered, while the scorer stays fully usable.
-    const current=q[0];
-    state._inFlightActionId=current.actionId;
-    await syncOneDelivery(current);
-    state._inFlightActionId=null;
+    // FAST: send up to 8 queued balls in ONE request (same innings), FIFO order kept.
+    const no=Number(q[0].inningsNo);
+    const chunk=q.filter(x=>Number(x.inningsNo)===no).slice(0,8);
+    state._inFlightIds=new Set(chunk.map(x=>x.actionId));
+    let res;
+    try{res=await call('recordDeliveriesBatch',chunk);}
+    finally{ /* keep ids marked until we've processed deferred undos below */ }
+    const committed=new Set((res&&res.committedActionIds)||[]);
+    if(!committed.size){state._inFlightIds=new Set();throw new Error('Batch not confirmed');}
+    setPendingQueue(getPendingQueue().filter(x=>!committed.has(x.actionId)));
 
-    let remaining=getPendingQueue().filter(x=>x.actionId!==current.actionId);
-    setPendingQueue(remaining);
-
-    /*
-     * If the scorer pressed UNDO while this delivery was in-flight, the UI has
-     * already reverted locally. Now undo the just-committed cloud delivery
-     * before allowing later deliveries to continue.
-     */
-    if(state._undoAfterSync===current.actionId){
-      state._undoAfterSync=null;
-      await call('undoLastDelivery',state.matchId,Number(current.inningsNo));
-      remaining=getPendingQueue().filter(x=>x.actionId!==current.actionId);
-      setPendingQueue(remaining);
+    // Undos pressed while these balls were uploading: remove those exact balls now (by actionId).
+    const deferred=(state._undoAfterSync||[]).filter(u=>committed.has(u.actionId));
+    state._undoAfterSync=(state._undoAfterSync||[]).filter(u=>!committed.has(u.actionId));
+    state._inFlightIds=new Set();
+    for(const u of deferred.reverse()){
+      state._undoInFlight++;
+      try{await call('undoLastDelivery',state.matchId,u.inningsNo,'',u.actionId);}
+      finally{state._undoInFlight--;}
     }
 
-    if(remaining.some(x=>String(x.matchId)===String(state.matchId))){
+    const remaining=getPendingQueue().filter(x=>String(x.matchId)===String(state.matchId));
+    if(remaining.length){
       setSyncStatus('• Saving…','saving');
       setTimeout(flushQueue,0);
     }else{
       setSyncStatus('• Synced','synced');
-      // One reconciliation only after the queue is empty.
+      // One reconciliation, only if nothing changed while we were waiting.
       try{
         const fresh=normalizeMatchData(await call('getMatch',state.matchId));
-        if(fresh&&fresh.match){
-          state.match=fresh;
-          renderLive();
-        }
+        const idle=!getPendingQueue().length&&!state._undoInFlight&&!(state._undoAfterSync||[]).length&&!state._ending;
+        if(idle&&fresh&&fresh.match){state.match=fresh;renderLive();}
       }catch(e){}
     }
   }catch(e){
-    state._inFlightActionId=null;
+    state._inFlightIds=new Set();
     setSyncStatus('• Retry pending','retry');
     setTimeout(flushQueue,1500);
   }finally{
     state._syncing=false;
   }
 }
-
 async function autoCheck(){return;}
-function rebuildLocalInningsAfterUndo(ins){
+function rebuildLocalInningsAfterUndo(ins,removed){
   const no=Number(ins.InningsNo||ins.inningsNo), type=String(ins.Type||ins.type||'NORMAL');
   const ds=(state.match.deliveries||[]).map(normalizeDeliveryData).filter(x=>Number(x.InningsNo)===no&&String(x.EventType||'')!=='UNDO').sort((a,b)=>Number(a.BallNo)-Number(b.BallNo));
-  const base=ds[0];
+  // If nothing is left, fall back to the players of the ball just removed (their PRE-ball positions).
+  const base=ds[0]||removed;
   let striker=base?base.Striker:ins.Striker, non=base?base.NonStriker:ins.NonStriker, bowler=base?base.Bowler:ins.Bowler;
   let runs=0,wickets=0,legal=0;
-  ds.forEach(d=>{runs+=Number(d.TotalRuns||0);wickets+=d.Wicket?1:0;legal+=d.Legal?1:0;striker=d.NextStriker||striker;non=d.NextNonStriker||non;bowler=d.NextBowler||bowler;if(d.Legal&&legal>0&&legal%6===0)bowler='';});
-  Object.assign(ins,{Runs:runs,Wickets:wickets,LegalBalls:legal,Striker:striker,NonStriker:non,Bowler:bowler,Status:(Number(ins.Target||0)>0&&runs>=Number(ins.Target))?'ENDED':(Number(ins.OversLimit||0)>0&&legal>=Number(ins.OversLimit)*6?'ENDED':'LIVE')});
+  ds.forEach(d=>{
+    runs+=Number(d.TotalRuns||0);wickets+=d.Wicket?1:0;legal+=d.Legal?1:0;
+    striker=d.NextStriker||striker;non=d.NextNonStriker||non;bowler=d.NextBowler||bowler;
+    // Same end-of-over rule as optimisticApply(): strike swaps and bowler is cleared.
+    if(d.Legal&&legal>0&&legal%6===0){const t=striker;striker=non;non=t;bowler='';}
+  });
+  // Undo: restore the EXACT pre-ball positions recorded on the undone ball (keeps manual strike/bowler changes).
+  if(removed){striker=removed.Striker||striker;non=removed.NonStriker||non;bowler=removed.Bowler||bowler;}
+  const target=Number(ins.Target||0),limit=Number(ins.OversLimit||0);
+  // Target only ends an innings in innings 4 (same rule as optimisticApply and the server).
+  const over=(no===4&&type==='NORMAL'&&target>0&&runs>=target)||(limit>0&&legal>=limit*6);
+  Object.assign(ins,{Runs:runs,Wickets:wickets,LegalBalls:legal,Striker:striker,NonStriker:non,Bowler:bowler,Status:over?'ENDED':'LIVE'});
   state.live=ins;
 }
 async function undoUI(){
@@ -1087,48 +1094,44 @@ async function undoUI(){
   const actionId=String(last.DeliveryID||'').replace(/^PENDING-/,'');
   const pending=getPendingQueue();
   const pendingLast=pending.find(x=>String(x.actionId)===actionId);
+  const dropLocal=()=>{
+    state.match.deliveries=state.match.deliveries.filter(x=>String(x.DeliveryID)!==String(last.DeliveryID));
+    rebuildLocalInningsAfterUndo(ins,last);
+    renderLive();
+  };
 
-  /*
-   * If the delivery is still pending and has NOT started uploading, remove it
-   * completely. If it is already in-flight, keep it in the queue until the
-   * server confirms it, then immediately undo it. This prevents a cloud race.
-   */
   if(pendingLast){
-    if(state._inFlightActionId===pendingLast.actionId){
-      state._undoAfterSync=pendingLast.actionId;
-      state.match.deliveries=state.match.deliveries.filter(x=>String(x.DeliveryID)!==String(last.DeliveryID));
-      rebuildLocalInningsAfterUndo(ins);
-      renderLive();
+    // Already uploading: let it land, then the flush removes THAT exact ball (by actionId).
+    if(state._inFlightIds.has(pendingLast.actionId)){
+      state._undoAfterSync.push({actionId:pendingLast.actionId,inningsNo:no});
+      dropLocal();
       setSyncStatus('• Undo saving…','saving');
       toast('Last delivery undone.');
       return;
     }
-
+    // Not sent yet: just drop it from the local queue.
     setPendingQueue(pending.filter(x=>x.actionId!==pendingLast.actionId));
-    state.match.deliveries=state.match.deliveries.filter(x=>String(x.DeliveryID)!==String(last.DeliveryID));
-    rebuildLocalInningsAfterUndo(ins);
-    renderLive();
+    dropLocal();
     setSyncStatus('• Saving…','saving');
     setTimeout(flushQueue,0);
     toast('Last delivery undone.');
     return;
   }
 
-  // Cloud delivery: revert the UI immediately, then perform the cloud delete.
-  state.match.deliveries=state.match.deliveries.filter(x=>String(x.DeliveryID)!==String(last.DeliveryID));
-  rebuildLocalInningsAfterUndo(ins);
-  renderLive();
+  // Already in the cloud: revert the screen now, delete that EXACT delivery by id
+  // (not "whatever is last"), so taps/uploads arriving in a different order cannot delete the wrong ball.
+  dropLocal();
+  state._undoInFlight++;
   setSyncStatus('• Undo saving…','saving');
   toast('Last delivery undone.');
-
-  Promise.resolve().then(()=>call('undoLastDelivery',state.matchId,no)).then(()=>{
-    setSyncStatus('• Synced','synced');
+  call('undoLastDelivery',state.matchId,no,String(last.DeliveryID)).then(()=>{
+    if(!getPendingQueue().length)setSyncStatus('• Synced','synced');
   }).catch(e=>{
     setSyncStatus('• Retry pending','retry');
     state.match.deliveries.push(last);
     rebuildLocalInningsAfterUndo(ins);renderLive();
     toast('Cloud undo failed; delivery restored.');
-  });
+  }).finally(()=>{state._undoInFlight--;});
 }
 function openAddPlayerToMatch(){
   const m=state.match?.match;if(!m)return toast('Open a match first.');
@@ -1229,30 +1232,47 @@ async function drainPendingBeforeEnd(){
   }finally{state._syncing=false;}
 }
 async function endInningsUI(){
+  if(state._ending)return;
   const ok=await customConfirm('End this innings now?','The app will sync all recorded deliveries before ending the innings.');if(!ok)return;
   const live=currentInnings();if(!live)return toast('No active innings.');
   const no=Number(live.InningsNo);
+  state._ending=true;
   try{
-    setSyncStatus('• Syncing before end…','saving');
-    await drainPendingBeforeEnd();
-    // Re-check the selected innings after cloud reconciliation, rather than using stale local status.
-    const freshLive=currentInnings();
-    if(!freshLive||Number(freshLive.InningsNo)!==no)
-      throw new Error('The selected innings could not be confirmed in the cloud. Refresh the match and check its status.');
-    if(String(freshLive.Status||'')!=='LIVE'){
-      state.live=freshLive;
-      renderLive();
-      toast('The innings has already ended automatically after the saved deliveries.');
-      return;
-    }
-    await call('endInnings',state.matchId,no);
-    state.match=normalizeMatchData(await call('getMatch',state.matchId));
+    setSyncStatus('• Ending innings…','saving');toast('Ending innings…');
+    if(isLocalMatchId(state.matchId)) await syncLocalSetup();
+    // Let an in-flight batch / undo finish first (normally < 2 s).
+    const t0=Date.now();
+    while((state._syncing||state._undoInFlight)&&Date.now()-t0<20000) await new Promise(r=>setTimeout(r,80));
+    if((state._undoAfterSync||[]).length) throw new Error('An undo is still saving. Please try End Innings again in a moment.');
+
+    // ONE round trip: remaining queued balls + end innings + fresh match.
+    state._syncing=true;
+    let r;
+    try{
+      let queue=getPendingQueue().filter(x=>String(x.matchId)===String(state.matchId)&&Number(x.inningsNo)===no);
+      while(queue.length>8){
+        const chunk=queue.slice(0,8);
+        const res=await call('recordDeliveriesBatch',chunk);
+        const done=new Set((res&&res.committedActionIds)||[]);
+        if(done.size!==chunk.length) throw new Error('Some queued deliveries were not confirmed. Please retry.');
+        setPendingQueue(getPendingQueue().filter(x=>!done.has(x.actionId)));
+        queue=queue.slice(8);
+      }
+      r=await call('endInningsFast',state.matchId,no,queue);
+      const done=new Set((r&&r.committedActionIds)||[]);
+      setPendingQueue(getPendingQueue().filter(x=>!done.has(x.actionId)));
+      if(!r||!r.ended) throw new Error('Queued deliveries were not all confirmed. Please retry.');
+    }finally{state._syncing=false;}
+
+    state.match=normalizeMatchData(r.match);
+    setSyncStatus('• Synced','synced');
     const ended=(state.match?.innings||[]).find(x=>Number(x.InningsNo||x.inningsNo)===no&&String(x.Type||x.type||'NORMAL')!=='SUPER_OVER');
     if(ended){ended.Status='ENDED';ended.status='ENDED';}
     state.live=ended||null;
     if(no===4){await showResultModal();renderLive();}
-    else {renderLive();toast(`Innings ${no} ended. Innings ${no+1} setup is ready.`);}
+    else {renderLive();toast(r.alreadyEnded?`Innings ${no} had already ended automatically.`:`Innings ${no} ended. Innings ${no+1} setup is ready.`);}
   }catch(e){setSyncStatus('• Retry pending','retry');toast(e.message||'Could not end innings.');}
+  finally{state._ending=false;}
 }
 function computedNormalResult(){
   const ins=(state.match?.innings||[]).filter(x=>String(x.Type||x.type||'NORMAL')!=='SUPER_OVER');
