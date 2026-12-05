@@ -7,8 +7,8 @@
   "scope": "/KBT-CRICKET-LEAGUE/",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#dff1fb",
-  "theme_color": "#dff1fb",
+  "background_color": "#0A5C07",
+  "theme_color": "#0A5C07",
   "icons": [
     {
       "src": "kbt-logo.svg",
