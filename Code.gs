@@ -327,13 +327,10 @@ function startInnings(d){
   }
   if(matchInnings.some(x=>Number(x.InningsNo)>no)) throw Error('An earlier innings is missing or the innings order is inconsistent.');
   let overs=Number(d.oversLimit)||0;
-  if(no===2){
-    const i1=readObjects_('Innings').find(x=>String(x.MatchID)===String(d.matchId)&&Number(x.InningsNo)===1);
-    overs=Number(i1?.OversLimit)||0;
-  }
-  if(no===4){
-    const i3=readObjects_('Innings').find(x=>String(x.MatchID)===String(d.matchId)&&Number(x.InningsNo)===3);
-    overs=Number(i3?.OversLimit)||0;
+  // Half rule: Innings 2 always uses Innings 1's overs, Innings 4 always uses Innings 3's overs.
+  if(no===2||no===4){
+    const src=readObjects_('Innings').find(x=>String(x.MatchID)===String(d.matchId)&&Number(x.InningsNo)===no-1);
+    overs=Number(src&&src.OversLimit)||overs;
   }
   overs=Math.max(3,Math.min(20,overs||3));
   const ctx=calculateContext_(d.matchId,no);
@@ -749,11 +746,12 @@ function getSuperOverTarget(matchId){
 }
 
 /* ---------- REPORTS ---------- */
-function generateReport(type,id,filename,period){
-  const kind=String(type||'match'),safe=safeName_(filename||defaultReportName_(kind,id));
-  const folder=getOrCreateReportFolder_(),html=buildReportHtml_(kind,id,period),blob=Utilities.newBlob(html,'text/html',safe+'.html');
+function generateReport(type,id,filename,period,customMessage){
+  const kind=String(type||'match'),f=normFilter_(period),safe=safeName_(filename||autoReportName_(kind,id,f));
+  const folder=getOrCreateReportFolder_(),html=buildReportHtml_(kind,id,f),blob=Utilities.newBlob(html,'text/html',safe+'.html');
   const htmlFile=folder.createFile(blob);const pdf=htmlFile.getAs(MimeType.PDF).setName(safe+'.pdf');const pdfFile=folder.createFile(pdf);htmlFile.setTrashed(true);
-  return {ok:true,id:pdfFile.getId(),name:pdfFile.getName(),url:pdfFile.getUrl(),downloadUrl:'https://drive.google.com/uc?export=download&id='+pdfFile.getId()};
+  const message=String(customMessage||'').trim()||reportMessage_(kind,id,f);
+  return {ok:true,id:pdfFile.getId(),name:pdfFile.getName(),url:pdfFile.getUrl(),downloadUrl:'https://drive.google.com/uc?export=download&id='+pdfFile.getId(),message:message};
 }
 function generateMatchReport(matchId,filename){return generateReport('match',matchId,filename);}
 function renameReportFile(fileId,name){const f=DriveApp.getFileById(fileId);const safe=safeName_(name||f.getName().replace(/\.pdf$/i,''))+'.pdf';f.setName(safe);return {ok:true,name:safe,url:f.getUrl(),id:fileId,downloadUrl:'https://drive.google.com/uc?export=download&id='+fileId};}
@@ -764,27 +762,38 @@ function defaultReportName_(type,id){return 'KBT_'+type+'_'+String(id||'Report')
 function buildReportHtml_(type,id,period){
   let title='KBT Cricket League – '+type.toUpperCase(),body='';
   if(type==='mostRuns' || type==='mostWickets'){
-    const stats=getStatistics({period:period||'all'});
+    const stats=getStatistics(period);
     const rows=type==='mostRuns'?stats.mostRuns:stats.mostWickets;
     const heading=type==='mostRuns'?'Most Runs':'Most Wickets';
     const metric=type==='mostRuns'?'Runs':'Wickets';
     const data=rows.slice(0,10).map((x,i)=>[i+1,x.name,x[type==='mostRuns'?'runs':'wickets']]);
-    body+=`<h1>${heading.toUpperCase()} LEADERBOARD</h1><p class="small">Top 10 • ${type==='mostRuns'?'Batting runs':'Bowling wickets'} • ${new Date().getFullYear()} season filters are available in the app.</p>`+tableHtml_(heading,['Rank','Player',metric],data);
+    body+=`<h1>${heading.toUpperCase()} LEADERBOARD</h1><p class="small">Top 10 • ${type==='mostRuns'?'Batting runs':'Bowling wickets'} • Period: ${escHtml_(periodFilter_(period).label)}</p>`+tableHtml_(heading,['Rank','Player',metric],data);
   } else if(type==='match'){
     const d=getMatch(id),m=d.match;
     body+=`<h2>Match ${escHtml_(m.MatchNo)} • ${escHtml_(formatDate_(m.Date))}</h2><h3>${escHtml_(m.TeamA)} vs ${escHtml_(m.TeamB)}</h3>`;
     body+=`<p>Toss: ${escHtml_(m.TossWinner||'—')} • ${escHtml_(m.TossDecision||'—')} • Result: ${escHtml_(m.Result||m.Status||'—')}</p>`;
+    body+=matchSummaryHtml_(d);
     d.innings.sort((a,b)=>Number(a.InningsNo)-Number(b.InningsNo)).forEach(i=>{
-      body+=`<section class="innings-report"><h2>Innings ${i.InningsNo} – ${escHtml_(i.BattingTeam)}</h2><p><b>${i.Runs}/${i.Wickets}</b> (${oversText_(Number(i.LegalBalls||0))}/${i.OversLimit} overs) ${Number(i.Target||0)?'• Target '+i.Target:''} ${Number(i.Lead||0)?'• Lead '+i.Lead:''}</p>`;
+      body+=`<section class="innings-report"><h2>${inningsLabel_(i)} – ${escHtml_(i.BattingTeam)}</h2><p><b>${i.Runs}/${i.Wickets}</b> (${oversText_(Number(i.LegalBalls||0))}/${i.OversLimit} overs) ${Number(i.Target||0)?'• Target '+i.Target:''} ${Number(i.Lead||0)?'• Lead '+i.Lead:''}</p>`;
       body+=inningsScorecardHtml_(d,i)+'</section>';
     });
-    body+=scorecardHtml_(d);
+    body+=matchKeyStatsHtml_(d)+scorecardHtml_(d);
+  } else if(type==='currentPlayers'){
+    body+=matchPlayerReportHtml_(getMatch(id));
   } else if(type==='player'){
     const stats=getStatistics({period:'all'});body+=`<h1>KBT PLAYER REPORT</h1>`+stats.fullPlayerHtml;
   } else if(type==='team'){
     body+=`<h1>KBT TEAM REPORT</h1>`+teamReportHtml_();
+  } else if(type==='season'){
+    body+=seasonReportHtml_(period);
   } else {
-    const stats=getStatistics({period:type==='monthly'?'month':type==='yearly'?'year':'all'});const topRuns=tableHtml_('Most Runs',['Rank','Player','Runs'],stats.mostRuns.slice(0,10).map((x,i)=>[i+1,x.name,x.runs]));const topWickets=tableHtml_('Most Wickets',['Rank','Player','Wickets'],stats.mostWickets.slice(0,10).map((x,i)=>[i+1,x.name,x.wickets]));body+=`<h1>KBT ${type.toUpperCase()} REPORT</h1>`+topRuns+topWickets+stats.fullPlayerHtml+teamReportHtml_();
+    const stats=getStatistics(period);
+    const heading=type==='monthly'?'MONTHLY PLAYER REPORT':type==='yearly'?'YEAR-WISE PLAYER REPORT':'OVERALL / CAREER PLAYER REPORT';
+    body+=`<h1>KBT ${heading}</h1><p class="small">Period: ${escHtml_(stats.periodLabel)} • ${stats.matches} match(es)</p>`+
+      tableHtml_('Most Runs',['Rank','Player','Runs'],stats.mostRuns.slice(0,10).map((x,i)=>[i+1,x.name,x.runs]))+
+      tableHtml_('Most Wickets',['Rank','Player','Wickets'],stats.mostWickets.slice(0,10).map((x,i)=>[i+1,x.name,x.wickets]))+
+      tableHtml_('Most Catches',['Rank','Player','Catches'],stats.mostCatches.slice(0,10).map((x,i)=>[i+1,x.name,x.catches]))+
+      stats.fullPlayerHtml;
   }
   let logo='';try{const lb=DriveApp.getFileById('1lJp0ZenuQZkdu6_QllcxXDIHCdR9zZoh').getBlob();logo='data:'+lb.getContentType()+';base64,'+Utilities.base64Encode(lb.getBytes());}catch(e){}
   const brand=logo?`<div class="brand"><img src="${logo}"><div><b>KBT CRICKET LEAGUE</b><br><span>KADAMBATHUR</span></div></div>`:`<h1>KBT CRICKET LEAGUE – KADAMBATHUR</h1>`;
@@ -822,7 +831,7 @@ function inningsScorecardHtml_(d,inning){
 
 function scorecardHtml_(d){
   let h='<h2>Ball-by-Ball</h2><table><tr><th>Innings</th><th>Ball</th><th>Striker</th><th>Bowler</th><th>Bat</th><th>Extras</th><th>Total</th><th>Event</th></tr>';
-  d.deliveries.forEach(x=>h+=`<tr><td>${x.InningsNo}</td><td>${x.OverNo}.${x.BallInOver}</td><td>${escHtml_(x.Striker)}</td><td>${escHtml_(x.Bowler)}</td><td>${x.BatRuns}</td><td>${x.ExtraRuns} ${escHtml_(x.ExtraType)}</td><td>${x.TotalRuns}</td><td>${escHtml_(x.EventType)} ${escHtml_(x.WicketType||'')}</td></tr>`);
+  d.deliveries.forEach(x=>h+=`<tr><td>${Number(x.InningsNo)>4?'SO'+(Number(x.InningsNo)-4):x.InningsNo}</td><td>${x.OverNo}.${x.BallInOver}</td><td>${escHtml_(x.Striker)}</td><td>${escHtml_(x.Bowler)}</td><td>${x.BatRuns}</td><td>${x.ExtraRuns} ${escHtml_(x.ExtraType)}</td><td>${x.TotalRuns}</td><td>${escHtml_(x.EventType)} ${escHtml_(x.WicketType||'')}</td></tr>`);
   return h+'</table>';
 }
 function teamReportHtml_(){
@@ -832,26 +841,20 @@ function teamReportHtml_(){
 
 /* ---------- STATISTICS ---------- */
 function getStatistics(filter){
-  filter=filter||{period:'all'};const ds=readObjects_('Deliveries'),ms=readObjects_('Matches'),players=getPlayers_(),now=new Date();
-  let from=null;const period=filter.period||'all';
-  if(period==='year')from=new Date(now.getFullYear(),0,1);if(period==='month')from=new Date(now.getFullYear(),now.getMonth(),1);
-  const allowedMatch={};ms.forEach(m=>{if(!from||new Date(m.Date)>=from)allowedMatch[m.MatchID]=1});
-  const d=ds.filter(x=>allowedMatch[x.MatchID]);const bat={},bowl={},catcher={},team={};
-  d.forEach(x=>{
-    const s=String(x.Striker||''),b=String(x.Bowler||''),batRuns=Number(x.BatRuns||0),total=Number(x.TotalRuns||0),legal=toBool_(x.Legal);
-    if(s){if(!bat[s])bat[s]={matches:new Set(),innings:new Set(),runs:0,balls:0,high:0,fours:0,sixes:0,fifties:0,hundreds:0};bat[s].runs+=batRuns;if(legal)bat[s].balls++;bat[s].fours+=batRuns===4?1:0;bat[s].sixes+=batRuns===6?1:0;bat[s].matches.add(x.MatchID);bat[s].innings.add(x.MatchID+'-'+x.InningsNo);}
-    if(x.Wicket){if(['Bowled','Caught','LBW','Stumped','Hit Wicket'].indexOf(String(x.WicketType))>=0){if(!bowl[b])bowl[b]={wickets:0,runs:0,balls:0,wides:0,noballs:0,innings:new Set()};bowl[b].wickets++;}if(String(x.WicketType)==='Caught'&&x.Fielder){catcher[x.Fielder]=(catcher[x.Fielder]||0)+1;}}
-    if(b){if(!bowl[b])bowl[b]={wickets:0,runs:0,balls:0,wides:0,noballs:0,innings:new Set()};bowl[b].runs+=total;if(legal)bowl[b].balls++;if(String(x.ExtraType)==='WIDE')bowl[b].wides+=Number(x.ExtraRuns||0);if(String(x.ExtraType)==='NO-BALL')bowl[b].noballs+=Number(x.ExtraRuns||0);bowl[b].innings.add(x.MatchID+'-'+x.InningsNo);}
-  });
-  const inningsScores={};d.forEach(x=>{const k=x.MatchID+'-'+x.InningsNo;inningsScores[k]=(inningsScores[k]||0)+Number(x.BatRuns||0);});
-  Object.keys(bat).forEach(k=>{Object.keys(inningsScores).forEach(ik=>{if(ik.indexOf('-')>0){const vals=d.filter(x=>x.Striker===k&&(x.MatchID+'-'+x.InningsNo)===ik);if(vals.length){const score=vals.reduce((n,x)=>n+Number(x.BatRuns||0),0);bat[k].high=Math.max(bat[k].high,score);}}});const scores=[];});
-  const mostRuns=Object.keys(bat).map(k=>({name:k,runs:bat[k].runs})).sort((a,b)=>b.runs-a.runs);
-  const mostWickets=Object.keys(bowl).map(k=>({name:k,wickets:bowl[k].wickets})).sort((a,b)=>b.wickets-a.wickets);
-  const mostCatches=Object.keys(catcher).map(k=>({name:k,catches:catcher[k]})).sort((a,b)=>b.catches-a.catches);
-  const batting=Object.keys(bat).map(k=>({name:k,matches:bat[k].matches.size,innings:bat[k].innings.size,runs:bat[k].runs,highest:bat[k].high,average:bat[k].innings.size?round_(bat[k].runs/bat[k].innings.size,2):0,strikeRate:bat[k].balls?round_(bat[k].runs*100/bat[k].balls,2):0,fours:bat[k].fours,sixes:bat[k].sixes,balls:bat[k].balls}));
-  const bowling=Object.keys(bowl).map(k=>({name:k,overs:oversText_(bowl[k].balls),legalBalls:bowl[k].balls,runs:bowl[k].runs,wickets:bowl[k].wickets,economy:bowl[k].balls?round_(bowl[k].runs/(bowl[k].balls/6),2):0,wides:bowl[k].wides,noballs:bowl[k].noballs}));
-  const fullPlayerHtml=tableHtml_('Batting Statistics',['Player','Matches','Innings','Runs','Highest','Average','SR','4s','6s','Balls'],batting.map(x=>[x.name,x.matches,x.innings,x.runs,x.highest,x.average,x.strikeRate,x.fours,x.sixes,x.balls]))+
-    tableHtml_('Bowling Statistics',['Player','Overs','Legal Balls','Runs','Wickets','Economy','Wides','No-balls'],bowling.map(x=>[x.name,x.overs,x.legalBalls,x.runs,x.wickets,x.economy,x.wides,x.noballs]));
+  if(typeof filter==='string')filter={period:filter};
+  filter=filter||{period:'all'};
+  const pf=periodFilter_(filter),ds=readObjects_('Deliveries'),ms=readObjects_('Matches'),players=getPlayers_();
+  const allowedMatch={};
+  ms.forEach(m=>{if(pf.test(m))allowedMatch[m.MatchID]=1;});
+  const d=ds.filter(x=>allowedMatch[x.MatchID]);
+  const idr=makeIdResolver_();
+  const st=aggregateStats_(d,idr.idOf);
+  const disp=function(id){return idr.nameOf[id]||String(id).replace(/^N:/,'');};
+  const mostRuns=Object.keys(st.bat).map(k=>({name:disp(k),runs:st.bat[k].runs})).sort((a,b)=>b.runs-a.runs);
+  const mostWickets=Object.keys(st.bowl).map(k=>({name:disp(k),wickets:st.bowl[k].wickets})).sort((a,b)=>b.wickets-a.wickets);
+  const mostCatches=Object.keys(st.catches).map(k=>({name:disp(k),catches:st.catches[k]})).sort((a,b)=>b.catches-a.catches);
+  const batting=battingRows_(st,disp),bowling=bowlingRows_(st,disp);
+  const fullPlayerHtml=playerTablesHtml_(batting,bowling);
   const teamMap={};
   ms.filter(m=>allowedMatch[m.MatchID]).forEach(m=>{
     [m.TeamA,m.TeamB].forEach(t=>{if(t&&!teamMap[t])teamMap[t]={matches:0,wins:0,losses:0,draws:0};if(t)teamMap[t].matches++;});
@@ -867,7 +870,7 @@ function getStatistics(filter){
   const topWins=teamRecords.length?teamRecords[0].wins:0,runnerWins=teamRecords.length>1?teamRecords[1].wins:0;
   const winLead=teamRecords.length?{team:teamRecords[0].team,wins:topWins,lead:topWins-runnerWins,runner:teamRecords.length>1?teamRecords[1].team:'—',runnerWins}:null;
   const teamHtml=tableHtml_('Team Records',['Team','Matches','Wins','Losses','Draw/Tied','Win Difference'],teamRecords.map(x=>[x.team,x.matches,x.wins,x.losses,x.draws,x.winDifference]));
-  return {mostRuns:mostRuns.slice(0,20),mostWickets:mostWickets.slice(0,20),mostCatches:mostCatches.slice(0,20),batting,bowling,teamRecords,winLead,players:players.length,matches:Object.keys(allowedMatch).length,fullPlayerHtml:fullPlayerHtml+teamHtml};
+  return {mostRuns:mostRuns.slice(0,20),mostWickets:mostWickets.slice(0,20),mostCatches:mostCatches.slice(0,20),batting,bowling,teamRecords,winLead,players:players.length,matches:Object.keys(allowedMatch).length,periodLabel:pf.label,fullPlayerHtml:fullPlayerHtml+teamHtml};
 }
 function tableHtml_(title,heads,rows){let h='<h2>'+title+'</h2><table><tr>'+heads.map(x=>'<th>'+x+'</th>').join('')+'</tr>';rows.forEach(r=>h+='<tr>'+r.map(x=>'<td>'+escHtml_(x)+'</td>').join('')+'</tr>');return h+'</table>';}
 
@@ -898,3 +901,166 @@ function clean_(s){return String(s||'').trim().replace(/\s+/g,' ');}
 function round_(n,d){const p=Math.pow(10,d||2);return Math.round(n*p)/p;}
 function safeName_(s){return String(s).replace(/[\\/:*?"<>|]+/g,'_').slice(0,120);}
 function escHtml_(s){return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+
+/* ---------- STATISTICS HELPERS (Player-ID based) ---------- */
+function dateKey_(v){
+  if(v instanceof Date)return Utilities.formatDate(v,'Asia/Kolkata','yyyy-MM-dd');
+  return String(v||'').slice(0,10);
+}
+function normFilter_(p){
+  if(p&&typeof p==='object')return p;
+  const s=String(p||'');return {period:(s==='month'||s==='year')?s:'all'};
+}
+function periodFilter_(f){
+  f=normFilter_(f);const today=Utilities.formatDate(new Date(),'Asia/Kolkata','yyyy-MM-dd');
+  if(f.period==='month'){const key=String(f.month||today.slice(0,7)).slice(0,7);return {period:'month',label:key,test:function(m){return dateKey_(m.Date).slice(0,7)===key;}};}
+  if(f.period==='year'){const y=String(f.year||today.slice(0,4));return {period:'year',label:y,test:function(m){return dateKey_(m.Date).slice(0,4)===y||String(m.Year)===y;}};}
+  return {period:'all',label:'All years',test:function(){return true;}};
+}
+function makeIdResolver_(squadRows){
+  const squads=squadRows||readObjects_('Squads'),players=getPlayers_(),byMatch={},byName={},nameOf={},seen={};
+  players.forEach(function(p){
+    const id=String(p.playerId||p.PlayerID||''),nm=String(p.name||p.Name||'').trim();
+    if(!id)return;nameOf[id]=nm;const l=nm.toLowerCase();
+    if(seen[l]&&seen[l]!==id)byName[l]='';else{seen[l]=id;byName[l]=id;}
+  });
+  squads.forEach(function(s){byMatch[s.MatchID+'|'+String(s.PlayerName||'').trim().toLowerCase()]=String(s.PlayerID);});
+  return {nameOf:nameOf,idOf:function(mid,name){
+    const n=String(name||'').trim();if(!n)return '';const l=n.toLowerCase();
+    return byMatch[mid+'|'+l]||byName[l]||('N:'+n);
+  }};
+}
+/* Career/period statistics keyed by PERMANENT PLAYER ID. Super Over deliveries are kept out. */
+function aggregateStats_(ds,idOf){
+  const bat={},bowl={},catches={},innScore={},innBowl={};
+  const WK=['Bowled','Caught','LBW','Stumped','Hit Wicket'];
+  ds.forEach(function(x){
+    if(Number(x.InningsNo)>4)return;
+    const mid=x.MatchID,ino=x.InningsNo,legal=toBool_(x.Legal),total=Number(x.TotalRuns||0),batRuns=Number(x.BatRuns||0);
+    const sId=idOf(mid,x.Striker),bId=idOf(mid,x.Bowler);
+    if(sId){
+      const b=bat[sId]||(bat[sId]={matches:{},innings:{},runs:0,balls:0,fours:0,sixes:0,high:0,fifties:0,hundreds:0});
+      b.matches[mid]=1;b.innings[mid+'-'+ino]=1;b.runs+=batRuns;if(legal)b.balls++;
+      if(batRuns===4)b.fours++;if(batRuns===6)b.sixes++;
+      const k=sId+'|'+mid+'-'+ino;innScore[k]=(innScore[k]||0)+batRuns;
+    }
+    if(bId){
+      const w=bowl[bId]||(bowl[bId]={balls:0,runs:0,wickets:0,wides:0,noballs:0,best:null});
+      w.runs+=total;if(legal)w.balls++;
+      if(String(x.ExtraType)==='WIDE')w.wides+=Number(x.ExtraRuns||0);
+      if(String(x.ExtraType)==='NO-BALL')w.noballs+=Number(x.ExtraRuns||0);
+      const wk=(toBool_(x.Wicket)&&WK.indexOf(String(x.WicketType))>=0)?1:0;w.wickets+=wk;
+      const k=bId+'|'+mid+'-'+ino;const o=innBowl[k]||(innBowl[k]={w:0,r:0});o.w+=wk;o.r+=total;
+    }
+    if(toBool_(x.Wicket)&&String(x.WicketType)==='Caught'&&x.Fielder){
+      const fId=idOf(mid,x.Fielder);if(fId)catches[fId]=(catches[fId]||0)+1;
+    }
+  });
+  Object.keys(innScore).forEach(function(k){
+    const pid=k.split('|')[0],r=innScore[k],b=bat[pid];if(!b)return;
+    if(r>b.high)b.high=r;if(r>=100)b.hundreds++;else if(r>=50)b.fifties++;
+  });
+  Object.keys(innBowl).forEach(function(k){
+    const pid=k.split('|')[0],o=innBowl[k],w=bowl[pid];if(!w)return;
+    if(!w.best||o.w>w.best.w||(o.w===w.best.w&&o.r<w.best.r))w.best={w:o.w,r:o.r};
+  });
+  return {bat:bat,bowl:bowl,catches:catches};
+}
+function battingRows_(st,disp){
+  return Object.keys(st.bat).map(function(id){
+    const b=st.bat[id],inn=Object.keys(b.innings).length;
+    return {playerId:String(id).replace(/^N:/,''),name:disp(id),matches:Object.keys(b.matches).length,innings:inn,runs:b.runs,highest:b.high,average:inn?round_(b.runs/inn,2):0,strikeRate:b.balls?round_(b.runs*100/b.balls,2):0,fours:b.fours,sixes:b.sixes,fifties:b.fifties,hundreds:b.hundreds,balls:b.balls};
+  }).sort(function(a,b){return b.runs-a.runs;});
+}
+function bowlingRows_(st,disp){
+  return Object.keys(st.bowl).map(function(id){
+    const w=st.bowl[id];
+    return {playerId:String(id).replace(/^N:/,''),name:disp(id),overs:oversText_(w.balls),legalBalls:w.balls,runs:w.runs,wickets:w.wickets,economy:w.balls?round_(w.runs/(w.balls/6),2):0,best:w.best?(w.best.w+'/'+w.best.r):'—',wides:w.wides,noballs:w.noballs};
+  }).sort(function(a,b){return b.wickets-a.wickets||a.runs-b.runs;});
+}
+function playerTablesHtml_(batting,bowling){
+  return tableHtml_('Batting Statistics',['Player','Matches','Innings','Runs','Highest','Average','SR','4s','6s','50s','100s','Balls'],batting.map(function(x){return [x.name,x.matches,x.innings,x.runs,x.highest,x.average,x.strikeRate,x.fours,x.sixes,x.fifties,x.hundreds,x.balls];}))+
+    tableHtml_('Bowling Statistics',['Player','Overs','Legal Balls','Runs','Wickets','Economy','Best','Wides','No-balls'],bowling.map(function(x){return [x.name,x.overs,x.legalBalls,x.runs,x.wickets,x.economy,x.best,x.wides,x.noballs];}));
+}
+
+/* ---------- REPORT HELPERS ---------- */
+function inningsLabel_(i){return String(i.Type||'NORMAL')==='SUPER_OVER'?'Super Over '+Math.max(1,Number(i.InningsNo)-4):'Innings '+i.InningsNo;}
+function matchSummaryHtml_(d){
+  const inn=d.innings.slice().sort(function(a,b){return Number(a.InningsNo)-Number(b.InningsNo);});
+  const norm=inn.filter(function(i){return String(i.Type||'NORMAL')!=='SUPER_OVER';}),so=inn.filter(function(i){return String(i.Type||'NORMAL')==='SUPER_OVER';});
+  const g=function(n){return norm.find(function(i){return Number(i.InningsNo)===n;});},R=function(i){return i?Number(i.Runs||0):0;};
+  const i1=g(1),i2=g(2),i3=g(3),i4=g(4);
+  let h='<h2>Match Summary</h2>';
+  h+=tableHtml_('Scores',['Innings','Batting team','Score','Overs'],norm.map(function(i){return [inningsLabel_(i),i.BattingTeam,i.Runs+'/'+i.Wickets,oversText_(Number(i.LegalBalls||0))+' / '+i.OversLimit];}));
+  const rows=[];
+  if(i1&&i2){const l=R(i1)-R(i2);rows.push(['Lead after 2 innings',l>=0?i1.BattingTeam+' lead by '+l:i1.BattingTeam+' trail by '+(-l)]);}
+  if(i1&&i2&&i3){const l3=R(i1)+R(i3)-R(i2);rows.push(['Lead after 3 innings',l3>=0?i1.BattingTeam+' lead by '+l3:i1.BattingTeam+' trail by '+(-l3)]);rows.push(['Final target ('+i2.BattingTeam+')',Math.max(1,l3+1)+' runs']);}
+  if(i1&&i2){rows.push(['Totals',i1.BattingTeam+' '+(R(i1)+R(i3))+' • '+i2.BattingTeam+' '+(R(i2)+R(i4))]);}
+  if(rows.length)h+=tableHtml_('Lead & Target',['Item','Detail'],rows);
+  if(so.length){
+    h+=tableHtml_('Super Over',['Round','Batting team','Score','Target'],so.map(function(i,ix){return [inningsLabel_(i),i.BattingTeam,i.Runs+'/'+i.Wickets+' ('+oversText_(Number(i.LegalBalls||0))+' ov)',ix%2===1?(Number(so[ix-1].Runs||0)+1):'—'];}));
+  }
+  return h;
+}
+function matchKeyStatsHtml_(d){
+  const ds=d.deliveries.filter(function(x){return Number(x.InningsNo)<=4;});
+  const WK=['Bowled','Caught','LBW','Stumped','Hit Wicket'];
+  let fours=0,sixes=0,extras=0,wk=0,total=0;const score={},bw={};
+  ds.forEach(function(x){
+    const br=Number(x.BatRuns||0);total+=Number(x.TotalRuns||0);extras+=Number(x.ExtraRuns||0);
+    if(br===4)fours++;if(br===6)sixes++;if(toBool_(x.Wicket))wk++;
+    const k=x.Striker+' (Inn '+x.InningsNo+')';score[k]=(score[k]||0)+br;
+    const bk=x.Bowler+' (Inn '+x.InningsNo+')';const o=bw[bk]||(bw[bk]={w:0,r:0});o.r+=Number(x.TotalRuns||0);
+    if(toBool_(x.Wicket)&&WK.indexOf(String(x.WicketType))>=0)o.w++;
+  });
+  let top=null,best=null;
+  Object.keys(score).forEach(function(k){if(!top||score[k]>top[1])top=[k,score[k]];});
+  Object.keys(bw).forEach(function(k){const o=bw[k];if(!best||o.w>best[1]||(o.w===best[1]&&o.r<best[2]))best=[k,o.w,o.r];});
+  return tableHtml_('Key Match Statistics',['Statistic','Value'],[
+    ['Total runs',total],['Wickets',wk],['Fours',fours],['Sixes',sixes],['Extras',extras],
+    ['Top score',top?top[0]+' — '+top[1]:'—'],['Best bowling',best?best[0]+' — '+best[1]+'/'+best[2]:'—']]);
+}
+function matchPlayerReportHtml_(d){
+  const idr=makeIdResolver_(d.squads),st=aggregateStats_(d.deliveries,idr.idOf);
+  const disp=function(id){return idr.nameOf[id]||String(id).replace(/^N:/,'');};
+  const batting=battingRows_(st,disp),bowling=bowlingRows_(st,disp);
+  const m=d.match;
+  let h='<h1>CURRENT MATCH – PLAYER REPORT</h1><h3>Match '+escHtml_(m.MatchNo)+' • '+escHtml_(formatDate_(m.Date))+' • '+escHtml_(m.TeamA)+' vs '+escHtml_(m.TeamB)+'</h3>';
+  h+=tableHtml_('Batting',['Player','Innings','Runs','Balls','4s','6s','SR','50s','100s'],batting.map(function(x){return [x.name,x.innings,x.runs,x.balls,x.fours,x.sixes,x.strikeRate,x.fifties,x.hundreds];}));
+  h+=tableHtml_('Bowling',['Player','Overs','Runs','Wickets','Economy','Best','Wides','No-balls'],bowling.map(function(x){return [x.name,x.overs,x.runs,x.wickets,x.economy,x.best,x.wides,x.noballs];}));
+  h+=tableHtml_('Catches',['Player','Catches'],Object.keys(st.catches).map(function(k){return [disp(k),st.catches[k]];}).sort(function(a,b){return b[1]-a[1];}));
+  return h;
+}
+function seasonReportHtml_(f){
+  f=normFilter_(f);const y=String(f.year||Utilities.formatDate(new Date(),'Asia/Kolkata','yyyy'));
+  const stats=getStatistics({period:'year',year:y});
+  const ms=readObjects_('Matches').filter(function(m){return String(m.Status).toUpperCase()!=='DELETED'&&(String(m.Year)===y||dateKey_(m.Date).slice(0,4)===y);}).sort(function(a,b){return dateKey_(a.Date).localeCompare(dateKey_(b.Date));});
+  let h='<h1>KBT SEASON / LEAGUE REPORT '+escHtml_(y)+'</h1>';
+  if(stats.winLead)h+='<p><b>League leader:</b> '+escHtml_(stats.winLead.team)+' — '+stats.winLead.wins+' win(s)</p>';
+  h+=tableHtml_('Match Results',['Match','Date','Teams','Status','Result'],ms.map(function(m){return [m.Year+' • '+m.MatchNo,formatDate_(m.Date),m.TeamA+' vs '+m.TeamB,m.Status,m.Result||'—'];}));
+  h+=tableHtml_('Standings',['Team','Matches','Wins','Losses','Draw/Tied','Win Difference'],stats.teamRecords.map(function(x){return [x.team,x.matches,x.wins,x.losses,x.draws,x.winDifference];}));
+  h+=tableHtml_('Most Runs',['Rank','Player','Runs'],stats.mostRuns.slice(0,10).map(function(x,i){return [i+1,x.name,x.runs];}));
+  h+=tableHtml_('Most Wickets',['Rank','Player','Wickets'],stats.mostWickets.slice(0,10).map(function(x,i){return [i+1,x.name,x.wickets];}));
+  h+=tableHtml_('Most Catches',['Rank','Player','Catches'],stats.mostCatches.slice(0,10).map(function(x,i){return [i+1,x.name,x.catches];}));
+  return h;
+}
+function autoReportName_(kind,id,f){
+  const lab=periodFilter_(f).label.replace(/\s+/g,'_');
+  if(kind==='match'||kind==='currentPlayers'){
+    try{const m=getMatch(id).match;return 'KBT_'+(kind==='match'?'Match':'Match_Players')+'_'+m.Year+'_'+m.MatchNo+'_'+m.TeamA+'_vs_'+m.TeamB;}catch(e){}
+  }
+  const map={monthly:'Monthly_Player_Report',yearly:'Yearly_Player_Report',overall:'Overall_Career_Player_Report',season:'Season_League_Report',team:'Team_Report',player:'Player_Report',mostRuns:'Most_Runs',mostWickets:'Most_Wickets'};
+  const base='KBT_'+(map[kind]||kind);
+  return (kind==='overall'||kind==='team'||kind==='player')?base:base+'_'+lab;
+}
+function reportMessage_(kind,id,f){
+  const lab=periodFilter_(f).label,head='KBT Cricket League – Kadambathur';
+  if(kind==='match'||kind==='currentPlayers'){
+    try{const m=getMatch(id).match;
+      return head+' – '+(kind==='match'?'complete match report':'player report')+' for Match '+m.MatchNo+' ('+m.Year+'): '+m.TeamA+' vs '+m.TeamB+(m.Result?'. Result: '+m.Result:'')+'. PDF attached.';
+    }catch(e){}
+    return head+' – match report. PDF attached.';
+  }
+  const t={monthly:'Monthly player report ('+lab+')',yearly:'Year-wise player report ('+lab+')',overall:'Overall / career player report',season:'Season / league report ('+lab+')',team:'Team report',player:'Player report',mostRuns:'Most Runs leaderboard ('+lab+')',mostWickets:'Most Wickets leaderboard ('+lab+')'};
+  return head+' – '+(t[kind]||'report')+'. PDF attached.';
+}

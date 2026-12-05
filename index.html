@@ -48,10 +48,10 @@
 </style></head><body><div class="app"><header class="header"><button class="menuToggle" id="menuToggle" aria-label="Open navigation" aria-expanded="false" onclick="toggleMobileMenu(true)"><span></span><span></span><span></span></button><div class="brand"><div class="logo"><img id="brandLogo" alt="KBT" onerror="this.style.display='none';document.getElementById('logoFallback').style.display='grid'"><span id="logoFallback" class="logoFallback" style="display:none">KBT</span></div><div><div class="brandTitle">KBT Cricket League</div><div class="brandSub">KADAMBATHUR</div></div></div><nav class="nav"><button data-page="home" class="active">Home</button><button data-page="newmatch">New Match</button><button data-page="history">History</button><button data-page="players">Players</button><button data-page="stats">Statistics</button><button data-page="rules">Rule Book</button></nav><div class="clock"><div>UTC+05:30</div><div id="clock"></div></div></header><div id="mobileMenuShade" class="mobileMenuShade" onclick="toggleMobileMenu(false)"></div><aside id="mobileDrawer" class="mobileDrawer" aria-label="Main navigation"><div class="drawerTop"><div class="drawerLabel">KBT CRICKET LEAGUE</div><button class="drawerClose" aria-label="Close navigation" onclick="toggleMobileMenu(false)">×</button></div><div class="drawerLinks"><button data-drawer-page="home" onclick="drawerGo('home')">⌂ <span>Home</span></button><button data-drawer-page="newmatch" onclick="drawerGo('newmatch')">＋ <span>New Match</span></button><button data-drawer-page="history" onclick="drawerGo('history')">◷ <span>History</span></button><button data-drawer-page="players" onclick="drawerGo('players')">♙ <span>Players</span></button><button data-drawer-page="stats" onclick="drawerGo('stats')">▥ <span>Statistics</span></button><button data-drawer-page="rules" onclick="drawerGo('rules')">☷ <span>Rule Book</span></button></div><div class="drawerFoot">Every run. Every wicket. Every moment.</div></aside>
 <main>
 <section id="home" class="page active"><div class="hero"><div class="card heroMain"><div class="kicker">KADAMBATHUR</div><h1>Score every ball.<br>Keep every record.</h1><p class="sub">Four-innings match scoring with per-innings over limits, mid-over bowler swaps, undo, player movement, Super Over and career statistics that follow every permanent player ID.</p><div class="actions"><button class="btn primary" onclick="go('newmatch')">Start a new match</button><button class="btn" onclick="go('players')">Manage players</button><button class="btn purple" onclick="go('rules')">📖 Rule Book</button></div></div></div><div class="statRow" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div class="card stat"><div class="kicker">ACTIVE PLAYERS</div><b id="homePlayers">0</b></div><div class="card stat"><div class="kicker">MATCHES RECORDED</div><b id="homeMatches">0</b></div><div class="card stat"><div class="kicker">TEAMS</div><b id="homeTeams">0</b></div></div><div class="card section recent"><div class="sectionHead"><div><div class="kicker">RECENT MATCHES</div><h2>Archive</h2></div><button class="btn small" onclick="go('history')">View history</button></div><div id="recentMatches" class="empty"></div></div></section>
-<section id="newmatch" class="page"><div class="card section"><div class="sectionHead"><div><h2>New Match</h2><div class="sub">No 11-player cap. Select as many players as your league requires.</div></div><div style="text-align:right"><div class="kicker">MATCH</div><b id="matchNo" style="font-size:28px;color:var(--gold)">---</b></div></div><div class="formGrid" style="margin-top:22px"><div class="field"><label>MATCH DATE</label><input id="matchDate" type="date"></div><div class="field"><label>TEAM A</label><select id="teamA"></select></div><div class="field"><label>TEAM B</label><select id="teamB"></select></div></div><div class="actions"><button class="btn small" onclick="openTeamModal()">+ CREATE TEAM</button><button class="btn small" onclick="refreshSetup()">Refresh</button></div><div class="two" style="margin-top:10px"><div class="squadBox"><div class="sectionHead"><div><b>TEAM A SQUAD</b><div id="squadACount" class="sub">0 selected</div></div></div><div id="squadA" class="playerGrid"></div></div><div class="squadBox"><div class="sectionHead"><div><b>TEAM B SQUAD</b><div id="squadBCount" class="sub">0 selected</div></div></div><div id="squadB" class="playerGrid"></div></div></div><div class="note" style="margin-top:16px">Overs are maximum limits. You can finish an innings early at any point, including when a smaller squad has completed its available batting turn.</div><div class="actions"><button class="btn primary" onclick="createMatchUI()">CREATE MATCH</button></div></div></section>
+<section id="newmatch" class="page"><div class="card section"><div class="sectionHead"><div><h2>New Match</h2><div class="sub">No 11-player cap. Select as many players as your league requires.</div></div><div style="text-align:right"><div class="kicker">MATCH</div><b id="matchNo" style="font-size:28px;color:var(--gold)">---</b></div></div><div class="formGrid" style="margin-top:22px"><div class="field"><label>MATCH DATE</label><input id="matchDate" type="date"></div><div class="field"><label>TEAM A</label><select id="teamA"></select></div><div class="field"><label>TEAM B</label><select id="teamB"></select></div></div><div class="actions"><button class="btn small" onclick="openTeamModal()">+ CREATE TEAM</button><button class="btn small" onclick="refreshSetup()">Refresh</button></div><div class="two" style="margin-top:10px"><div class="squadBox"><div class="sectionHead"><div><b>TEAM A SQUAD</b><div id="squadACount" class="sub">0 selected</div></div></div><div id="squadA" class="playerGrid"></div></div><div class="squadBox"><div class="sectionHead"><div><b>TEAM B SQUAD</b><div id="squadBCount" class="sub">0 selected</div></div></div><div id="squadB" class="playerGrid"></div></div></div><div id="nmOversBox" style="margin-top:16px"></div><div class="note" style="margin-top:16px">Overs are maximum limits. You can finish an innings early at any point, including when a smaller squad has completed its available batting turn.</div><div class="actions"><button class="btn primary" onclick="createMatchUI()">CREATE MATCH</button></div></div></section>
 <section id="history" class="page"><div class="card section"><div class="sectionHead"><div><div class="kicker">MATCH HISTORY</div><h2>Archive</h2></div><div id="historyFilters" class="filterBar"></div></div><div id="historyList" style="margin-top:15px" class="empty"></div></div></section>
 <section id="players" class="page"><div class="card section"><div class="sectionHead"><div><div class="kicker">PLAYER DATABASE</div><h2>Players</h2></div><button class="btn primary" onclick="openPlayerModal()">+ ADD PLAYER</button></div><div id="teamCards" style="margin:18px 0"></div><div id="playersTable" class="empty"></div></div></section>
-<section id="stats" class="page"><div class="card section"><div class="sectionHead"><div><div class="kicker">CAREER & LEAGUE DATA</div><h2>Statistics</h2></div><div class="filterBar"><button class="filterBtn active" data-stat="all" onclick="setStat('all',this)">All Years</button><button class="filterBtn" data-stat="year" onclick="setStat('year',this)">This Year</button><button class="filterBtn" data-stat="month" onclick="setStat('month',this)">This Month</button></div></div><div class="actions" style="margin-top:16px"><button class="btn purple" onclick="generateStatsPdf()">DOWNLOAD / SHARE FILTERED STATISTICS PDF</button><button class="btn" onclick="generateRankingPdf('mostRuns')">DOWNLOAD MOST RUNS PDF</button><button class="btn" onclick="generateRankingPdf('mostWickets')">DOWNLOAD MOST WICKETS PDF</button></div><div class="sub" style="margin-top:8px;font-size:12px">The separate ranking PDFs use the selected All Years, This Year, or This Month filter.</div><div id="winLeadBanner" class="note" style="margin-top:14px">Loading team win standings…</div><div class="rankGrid" style="margin-top:18px"><div class="card rankCard"><div class="kicker">MOST RUNS</div><div id="rankRuns" class="empty"></div></div><div class="card rankCard"><div class="kicker">MOST WICKETS</div><div id="rankWickets" class="empty"></div></div><div class="card rankCard"><div class="kicker">MOST CATCHES</div><div id="rankCatches" class="empty"></div></div></div><div id="statsTables" style="margin-top:18px" class="empty"></div><div class="actions"><button class="btn purple" onclick="openReportChooser()">REPORTS & PDF</button></div></div></section>
+<section id="stats" class="page"><div class="card section"><div class="sectionHead"><div><div class="kicker">CAREER & LEAGUE DATA</div><h2>Statistics</h2></div><div class="filterBar"><button class="filterBtn active" data-stat="all" onclick="setStat('all',this)">All Years</button><button class="filterBtn" data-stat="year" onclick="setStat('year',this)">Year</button><button class="filterBtn" data-stat="month" onclick="setStat('month',this)">Month</button></div></div><div id="statPicker" class="filterBar" style="margin-top:12px"></div><div class="actions" style="margin-top:16px"><button class="btn purple" onclick="generateStatsPdf()">DOWNLOAD / SHARE FILTERED STATISTICS PDF</button><button class="btn" onclick="generateRankingPdf('mostRuns')">DOWNLOAD MOST RUNS PDF</button><button class="btn" onclick="generateRankingPdf('mostWickets')">DOWNLOAD MOST WICKETS PDF</button></div><div class="sub" style="margin-top:8px;font-size:12px">The separate ranking PDFs use the selected All Years, This Year, or This Month filter.</div><div id="winLeadBanner" class="note" style="margin-top:14px">Loading team win standings…</div><div class="rankGrid" style="margin-top:18px"><div class="card rankCard"><div class="kicker">MOST RUNS</div><div id="rankRuns" class="empty"></div></div><div class="card rankCard"><div class="kicker">MOST WICKETS</div><div id="rankWickets" class="empty"></div></div><div class="card rankCard"><div class="kicker">MOST CATCHES</div><div id="rankCatches" class="empty"></div></div></div><div id="statsTables" style="margin-top:18px" class="empty"></div><div class="actions"><button class="btn purple" onclick="openReportChooser()">REPORTS & PDF</button></div></div></section>
 <section id="rules" class="page"><div class="card section"><div class="sectionHead"><div><div class="kicker">CLOUD RULE BOOK</div><h2>Rules</h2><div class="sub">Typed rules and uploaded PDF are independent from live scoring.</div></div><div class="actions" style="margin:0"><button class="btn primary" onclick="openRuleEditor()">+ TYPE RULE</button><button class="btn purple" onclick="toast('PDF uploads will be enabled after the secure upload endpoint is added.')">PDF UPLOAD (COMING SOON)</button></div></div><div id="rulesContent" style="margin-top:18px"></div></div></section>
 <section id="live" class="page"><div id="liveRoot"></div></section>
 </main></div><div id="modal" class="modal"><div class="modalBox"><div class="modalHead"><h2 id="modalTitle">KBT</h2><button class="close" onclick="closeModal()">×</button></div><div id="modalBody" style="margin-top:18px"></div></div></div><div id="loading" class="loading"><div class="spinner"></div></div><div id="toast" class="toast"></div><div class="connection">• Synced</div>
@@ -485,7 +485,7 @@ function renderResumeCard(current){
   $('inningsResumeCard').innerHTML=
     `<div class="note">Batting <b>${esc(bat)}</b> • Bowling <b>${esc(bowl)}</b></div>
      <div class="formGrid" style="margin-top:15px">
-       <div class="field"><label>OVERS LIMIT (2–20)</label><input id="resumeOvers" type="number" min="2" max="20" value="${Number(current.OversLimit)||10}"></div>
+       ${(()=>{const n=Number(current.InningsNo||current.inningsNo),lk=lockedOversFor(n);return lk?oversLocked('resumeOvers',lk,'OVERS LIMIT'):oversPicker('resumeOvers',Number(current.OversLimit)||10,'OVERS LIMIT (3–20)')})()}
        <div class="field"><label>STRIKER</label><select id="resumeStriker">${playerOpts(bat)}</select></div>
        <div class="field"><label>NON-STRIKER</label><select id="resumeNon">${playerOpts(bat)}</select></div>
        <div class="field"><label>BOWLER</label><select id="resumeBowler">${playerOpts(bowl)}</select></div>
@@ -494,9 +494,10 @@ function renderResumeCard(current){
 }
 async function resumeInningsUI(no,bat,bowl){
   const s=$('resumeStriker').value,n=$('resumeNon').value,b=$('resumeBowler').value;
-  const overs=Number($('resumeOvers').value);
+  let overs=Number($('resumeOvers').value);
+  const lkr=lockedOversFor(no);if(lkr)overs=lkr;
   if(!s||!n||!b||s===n)return toast('Select two different batters and a bowler.');
-  if(!Number.isFinite(overs)||overs<2||overs>20)return toast('Overs must be between 2 and 20.');
+  if(!Number.isFinite(overs)||overs<3||overs>20)return toast('Overs must be between 3 and 20.');
   try{
     loading(true);
     // RESUME means the innings already exists in the cloud. Never call
@@ -594,18 +595,10 @@ function renderStartCards(){
   const secondInnings=ins.find(x=>Number(x.InningsNo)===2);
   const thirdInnings=ins.find(x=>Number(x.InningsNo)===3);
 
-  let phaseOvers=0, phaseLabel='';
-  if(next===1){
-    phaseLabel='Choose the overs for Half 1. This same limit will automatically apply to Innings 2.';
-  }else if(next===2){
-    phaseOvers=Number(firstInnings?.OversLimit)||10;
-    phaseLabel=`Half 1 overs: <b>${phaseOvers}</b>. The same limit is being used for Innings 2.`;
-  }else if(next===3){
-    phaseLabel='Choose the overs for Half 2. This same limit will automatically apply to Innings 4.';
-  }else{
-    phaseOvers=Number(thirdInnings?.OversLimit)||10;
-    phaseLabel=`Half 2 overs: <b>${phaseOvers}</b>. The same limit is being used for Innings 4.`;
-  }
+  const prevInn=next>1?ins.find(x=>Number(x.InningsNo)===next-1):null;
+  let drafted=10;try{drafted=Number(state._draftOvers||localStorage.getItem('KBT_FIRST_OVERS'))||10}catch(e){}
+  const phaseOvers=next===1?drafted:(Number(prevInn?.OversLimit)||10);
+  const phaseLabel=next===1?'Choose the over limit for Innings 1. It will also apply to Innings 2.':next===3?'Choose the over limit for Innings 3. It will also apply to Innings 4.':`Innings ${next} uses the same over limit as Innings ${next-1}.`;
 
   // Lead/target are positional: FIRST team's two innings versus SECOND
   // team's first innings. This is independent of whether Team A or Team B
@@ -622,18 +615,8 @@ function renderStartCards(){
     if(lt)context+=` <span class="pill">${lt}</span>`;
   }
 
-  let oversControl='';
-  if(next===1||next===3){
-    oversControl=`<div class="field">
-      <label>${next===1?'HALF 1 OVERS':'HALF 2 OVERS'} (2–20)</label>
-      <input id="startOvers" type="number" min="2" max="20" value="10">
-    </div>`;
-  }else{
-    oversControl=`<div class="field">
-      <label>OVERS LIMIT</label>
-      <input id="startOvers" type="number" min="2" max="20" value="${phaseOvers}" readonly>
-    </div>`;
-  }
+  const lockedOv=lockedOversFor(next);
+  const oversControl=lockedOv?oversLocked('startOvers',lockedOv,`OVERS FOR INNINGS ${next}`):oversPicker('startOvers',phaseOvers,`OVERS FOR INNINGS ${next} (3–20)`);
 
   $('inningsStartCards').innerHTML=
     `<div class="note">
@@ -669,6 +652,56 @@ function playerCurrentTeam(pid){
   return team;
 }
 
+
+function oversPicker(id,val,label){
+  val=Number(val)||10;
+  return `<div class="field" style="grid-column:1/-1"><label>${label||'OVERS (3–20)'}</label><input type="hidden" id="${id}" value="${val}"><div class="optionGrid" style="grid-template-columns:repeat(6,1fr)">${Array.from({length:18},(_,i)=>i+3).map(n=>`<button type="button" class="option ${n===val?'selected':''}" data-ov="${id}" onclick="pickOvers('${id}',${n},this)">${n}</button>`).join('')}</div></div>`;
+}
+function oversLocked(id,val,label){
+  val=Number(val)||10;
+  return `<div class="field" style="grid-column:1/-1"><label>${label}</label><input type="hidden" id="${id}" value="${val}"><div class="note"><b>${val} overs</b> — same as the previous innings of this half (cannot be changed).</div></div>`;
+}
+function lockedOversFor(no){
+  no=Number(no);if(no!==2&&no!==4)return 0;
+  const src=(state.match?.innings||[]).find(x=>Number(x.InningsNo||x.inningsNo)===no-1&&String(x.Type||x.type||'NORMAL')!=='SUPER_OVER');
+  return Number(src?.OversLimit||src?.oversLimit)||0;
+}
+function pickOvers(id,n,btn){
+  $(id).value=n;
+  document.querySelectorAll('[data-ov="'+id+'"]').forEach(b=>b.classList.toggle('selected',b===btn));
+  if(id==='nmOvers'){state._draftOvers=n;try{localStorage.setItem('KBT_FIRST_OVERS',String(n))}catch(e){}}
+}
+function curMonthIST(){return new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'}).slice(0,7);}
+function teamPlayerNames(team){
+  if(!state.match)return [];
+  const ids=[...new Set((state.match.squads||[]).map(x=>String(x.PlayerID||x.playerId||'')))].filter(Boolean);
+  return ids.map(id=>{const p=(state.data?.players||[]).find(x=>String(x.playerId)===String(id));return p&&p.status!=='Inactive'&&playerCurrentTeam(id)===team?p.name:'';}).filter(Boolean);
+}
+function optsFor(names){return names.map(n=>`<option value="${escAttr(n)}">${esc(n)}</option>`).join('');}
+function matchEventsClient(){
+  return (state.match?.events||[]).map(e=>{let p={};try{p=JSON.parse(e.Payload||'{}')}catch(_){}
+    return {type:String(e.EventType||''),no:Number(e.InningsNo||0),name:String(p.playerName||p.name||''),role:String(p.role||'')};});
+}
+/* Who is out / retired hurt / retired bowler in a given innings (derived from deliveries + events). */
+function inningsAvail(no){
+  no=Number(no);const out=new Set(),hurt=new Set(),retBowl=new Set();
+  (state.match?.deliveries||[]).map(normalizeDeliveryData).filter(x=>Number(x.InningsNo)===no&&x.Wicket&&x.Dismissed).forEach(x=>out.add(x.Dismissed));
+  matchEventsClient().filter(e=>e.no===no).forEach(e=>{
+    if(e.type==='Retired Out')out.add(e.name);
+    else if(e.type==='Retired Hurt')hurt.add(e.name);
+    else if(e.type==='Bowler Retired')retBowl.add(e.name);
+    else if(e.type==='PLAYER_RETURN'){if(e.role==='bowl')retBowl.delete(e.name);else hurt.delete(e.name);}
+  });
+  return {out,hurt,retBowl};
+}
+function availableBatters(ins,exclude){
+  const a=inningsAvail(ins.InningsNo);
+  return teamPlayerNames(ins.BattingTeam).filter(n=>!a.out.has(n)&&!a.hurt.has(n)&&n!==ins.Striker&&n!==ins.NonStriker&&!(exclude||[]).includes(n));
+}
+function availableBowlers(ins){
+  const a=inningsAvail(ins.InningsNo);
+  return teamPlayerNames(ins.BowlingTeam).filter(n=>!a.retBowl.has(n));
+}
 function playerOpts(team){
   if(!state.match)return '';
   const ids=[...new Set((state.match.squads||[]).map(x=>String(x.PlayerID||x.playerId||'')))].filter(Boolean);
@@ -721,9 +754,8 @@ async function startInningsUI(no,bat,bowl,target,lead){
   const s=$('startStriker').value,n=$('startNon').value,b=$('startBowler').value;
   if(!s||!n||!b||s===n)return toast('Select two different batters and a bowler.');
   let overs=Number($('startOvers').value);
-  if(!Number.isFinite(overs)||overs<2||overs>20)return toast('Overs must be between 2 and 20.');
-  if(no===2){const i1=(state.match.innings||[]).find(x=>Number(x.InningsNo)===1);overs=Number(i1?.OversLimit)||overs;}
-  if(no===4){const i3=(state.match.innings||[]).find(x=>Number(x.InningsNo)===3);overs=Number(i3?.OversLimit)||overs;}
+  const lk=lockedOversFor(no);if(lk)overs=lk;
+  if(!Number.isFinite(overs)||overs<3||overs>20)return toast('Overs must be between 3 and 20.');
 
   const m=normalizeMatchData(state.match).match;
   const ecBat=bat,ecBowl=bowl;
@@ -848,9 +880,48 @@ async function submitExtra(type,n){
   });
 }
 
-async function wicketModal(){const ins=currentInnings();const tr=state.match.squads.filter(x=>x.Team===ins.BattingTeam);const bats=[...new Set(tr.map(x=>x.PlayerID))].map(id=>state.data.players.find(p=>p.playerId===id)).filter(Boolean);showModal('WICKET',`<div class="formGrid"><div class="field"><label>DISMISSED PLAYER</label><select id="dismissed">${bats.map(p=>`<option value="${escAttr(p.name)}">${esc(p.name)}</option>`).join('')}</select></div><div class="field"><label>WICKET TYPE</label><select id="wType"><option>Bowled</option><option>Caught</option><option>LBW</option><option>Run Out</option><option>Stumped</option><option>Hit Wicket</option><option>Retired Out</option></select></div><div class="field"><label>FIELDER (optional)</label><select id="fielder"><option value="">No fielder</option>${playerOpts(ins.BowlingTeam)}</select></div></div><div class="actions"><button class="btn danger" onclick="submitWicket()">RECORD WICKET</button></div>`)}
-async function submitWicket(){const ins=currentInnings(),bi=nextBallInfo(),d=$('dismissed').value,wt=$('wType').value,field=$('fielder').value;let ns=ins.NonStriker,nn=ins.Striker;if(d===ins.Striker)ns=ins.NonStriker;else nn=ins.Striker;showModal('NEXT BATTER',`<div class="field"><label>SELECT REPLACEMENT BATTER</label><select id="replacement">${playerOpts(ins.BattingTeam).split('</option>').filter(o=>o&&o.indexOf('value="'+escAttr(d)+'"')<0).join('</option>')}</select></div><div class="actions"><button class="btn primary" onclick="finishWicket('${escAttr(d)}','${escAttr(wt)}','${escAttr(field)}','${escAttr(ins.Striker)}','${escAttr(ins.NonStriker)}')">CONTINUE</button></div>`)}
-async function finishWicket(d,wt,field,striker,non){const ins=currentInnings(),bi=nextBallInfo(),rep=$('replacement').value;if(!rep)return toast('Select replacement batter.');let ns=striker,nn=non;if(d===striker)ns=rep;else nn=rep;const actionId=makeActionId();closeModal();await queueDelivery({actionId,matchId:state.matchId,inningsNo:Number(ins.InningsNo),type:ins.Type||'NORMAL',ballNo:bi.ballNo,overNo:bi.overNo,ballInOver:bi.ballInOver,striker,nonStriker:non,bowler:ins.Bowler,batRuns:0,extraRuns:0,extraType:'',totalRuns:0,legal:true,wicket:true,wicketType:wt,dismissed:d,fielder:field,eventType:'WICKET',nextStriker:ns,nextNonStriker:nn,nextBowler:ins.Bowler})}
+async function wicketModal(){
+  const ins=currentInnings();if(!ins)return toast('No live innings.');
+  const crease=[ins.Striker,ins.NonStriker].filter(Boolean);
+  const fielders=optsFor(teamPlayerNames(ins.BowlingTeam));
+  showModal('WICKET',`<div class="formGrid">
+    <div class="field"><label>DISMISSED BATTER</label><select id="dismissed">${crease.map(n=>`<option value="${escAttr(n)}">${esc(n)}${n===ins.Striker?' (on strike)':''}</option>`).join('')}</select></div>
+    <div class="field"><label>WICKET TYPE</label><select id="wType" onchange="wicketTypeChanged()"><option>Bowled</option><option>Caught</option><option>LBW</option><option>Run Out</option><option>Stumped</option><option>Hit Wicket</option></select></div>
+    <div class="field" id="fielderField" style="display:none"><label id="fielderLabel">FIELDER</label><select id="fielder"><option value="">Select player</option>${fielders}</select></div>
+  </div><div class="actions"><button class="btn danger" onclick="submitWicket()">NEXT</button></div>`);
+}
+function wicketTypeChanged(){
+  const t=$('wType').value,f=$('fielderField'),l=$('fielderLabel');
+  if(t==='Caught'){f.style.display='';l.textContent='WHO CAUGHT THE BALL (required)';}
+  else if(t==='Run Out'){f.style.display='';l.textContent='WHO RAN HIM OUT (fielder)';}
+  else if(t==='Stumped'){f.style.display='';l.textContent='WICKET-KEEPER';}
+  else{f.style.display='none';$('fielder').value='';}
+}
+function submitWicket(){
+  const ins=currentInnings(),d=$('dismissed').value,wt=$('wType').value,field=($('fielder')&&$('fielder').value)||'';
+  if(!d)return toast('Select the dismissed batter.');
+  if(wt==='Caught'&&!field)return toast('Select the player who caught the ball.');
+  state._wk={d,wt,field};
+  const names=availableBatters(ins,[]);
+  const defEnd=d===ins.Striker?'strike':'non';
+  const body=names.length
+    ?`<div class="formGrid"><div class="field"><label>NEW BATTER</label><select id="replacement">${optsFor(names)}</select></div><div class="field"><label>NEW BATTER STANDS AT</label><select id="newEnd"><option value="strike" ${defEnd==='strike'?'selected':''}>Striker's end (on strike)</option><option value="non" ${defEnd==='non'?'selected':''}>Non-striker's end</option></select></div></div>`
+    :`<div class="note">No batters are left to come in. Record the wicket, then press END INNINGS.</div>`;
+  showModal('NEXT BATTER',`${body}<div class="actions"><button class="btn primary" onclick="finishWicket()">${names.length?'CONTINUE':'RECORD WICKET'}</button></div>`);
+}
+async function finishWicket(){
+  const w=state._wk;if(!w)return;
+  const ins=currentInnings(),bi=nextBallInfo(),striker=ins.Striker,non=ins.NonStriker,d=w.d,survivor=d===striker?non:striker;
+  const repEl=$('replacement'),rp=repEl?repEl.value:'';
+  if(repEl&&!rp)return toast('Select the new batter.');
+  const end=$('newEnd')?$('newEnd').value:'strike';
+  let ns,nn;
+  if(!rp){ns=survivor;nn=d;}else if(end==='strike'){ns=rp;nn=survivor;}else{ns=survivor;nn=rp;}
+  state._wk=null;
+  const actionId=makeActionId();closeModal();
+  await queueDelivery({actionId,matchId:state.matchId,inningsNo:Number(ins.InningsNo),type:ins.Type||'NORMAL',ballNo:bi.ballNo,overNo:bi.overNo,ballInOver:bi.ballInOver,striker,nonStriker:non,bowler:ins.Bowler,batRuns:0,extraRuns:0,extraType:'',totalRuns:0,legal:true,wicket:true,wicketType:w.wt,dismissed:d,fielder:w.field,eventType:'WICKET',nextStriker:ns,nextNonStriker:nn,nextBowler:ins.Bowler});
+  if(!rp)toast('All out — press END INNINGS.');
+}
 
 function pendingKey(){return 'KBT_PENDING_DELIVERIES';}
 function getPendingQueue(){
@@ -923,7 +994,7 @@ function promptNextOverBowler(ins){
   if(_nextBowlerPromptFor===key)return;
   _nextBowlerPromptFor=key;
 
-  const options=playerOpts(ins.BowlingTeam);
+  const options=optsFor(availableBowlers(ins));
   showModal('NEXT OVER — SELECT BOWLER',
     `<div class="note">Over ${Math.floor(legal/6)} completed. Select the bowler for the next over.</div>
      <div class="field" style="margin-top:14px">
@@ -1181,7 +1252,7 @@ function babyOver(){
   const ins=currentInnings();
   if(!ins)return toast('No live innings.');
   const currentBowler=String(ins.Bowler||'');
-  const options=playerOpts(ins.BowlingTeam).replace(new RegExp('value="'+escAttr(currentBowler)+'"','g'),'');
+  const options=optsFor(availableBowlers(ins).filter(n=>n!==currentBowler));
   showModal('BABY OVER — BOWLER SWAP',
     `<div class="note">Legal-ball count will NOT reset. The new bowler will be attached from the next ball.</div>
      <div class="field" style="margin-top:14px"><label>NEW BOWLER</label>
@@ -1201,7 +1272,76 @@ async function saveBabyBowler(){
     closeModal();renderLive();toast('Baby over: new bowler set for the next ball.');
   }catch(e){toast(e.message||'Could not swap bowler.')}
 }
-function openRetirementModal(){const ins=currentInnings();showModal('RETIREMENT',`<div class="optionGrid"><button class="option" onclick="recordPlayerEvent('Retired Hurt')">RETIRE HURT</button><button class="option" onclick="recordPlayerEvent('Retired Out')">RETIRE OUT</button><button class="option" onclick="recordPlayerEvent('Bowler Retired')">BOWLER RETIRED</button></div><div class="sub" style="margin-top:12px">Retired Hurt can be returned later; use Change Players when the player returns.</div>`)}async function recordPlayerEvent(type){const p=currentInnings();let pid=(type==='Bowler Retired'?p.Bowler:(p.Striker||''));const pp=state.data.players.find(x=>x.name===pid);await call('playerMatchEvent',state.matchId,p.InningsNo,type,pp?pp.playerId:'',{name:pid});closeModal();toast(type+' recorded.');}
+function openRetirementModal(){
+  const ins=currentInnings();if(!ins)return toast('No live innings.');
+  showModal('RETIREMENT / RETURN',`<div class="optionGrid">
+    <button class="option" onclick="retireStart('Retired Hurt')">RETIRE HURT<br><span class="sub">batter · can return</span></button>
+    <button class="option" onclick="retireStart('Retired Out')">RETIRE OUT<br><span class="sub">batter · cannot return</span></button>
+    <button class="option" onclick="retireStart('Bowler Retired')">BOWLER RETIRED<br><span class="sub">can return later</span></button>
+    <button class="option" onclick="returnStart()" style="grid-column:1/-1">↩ RETURN A RETIRED PLAYER</button></div>`);
+}
+function retireStart(type){
+  const ins=currentInnings();if(!ins)return;
+  if(type==='Bowler Retired'){
+    const names=availableBowlers(ins).filter(n=>n!==ins.Bowler);
+    if(!names.length)return toast('No other bowler available.');
+    showModal('BOWLER RETIRED',`<div class="note">${esc(ins.Bowler||'The bowler')} leaves the attack. Choose who bowls now.</div><div class="field" style="margin-top:14px"><label>NEW BOWLER</label><select id="retRep">${optsFor(names)}</select></div><div class="actions"><button class="btn purple" onclick="confirmRetire('Bowler Retired')">CONFIRM</button></div>`);
+    return;
+  }
+  const names=availableBatters(ins,[]);
+  if(!names.length)return toast('No batter available to replace. Use END INNINGS.');
+  showModal(type.toUpperCase(),`<div class="formGrid"><div class="field"><label>BATTER LEAVING</label><select id="retWho"><option value="${escAttr(ins.Striker)}">${esc(ins.Striker)} (on strike)</option><option value="${escAttr(ins.NonStriker)}">${esc(ins.NonStriker)} (non-striker)</option></select></div><div class="field"><label>NEW BATTER</label><select id="retRep">${optsFor(names)}</select></div></div><div class="actions"><button class="btn danger" onclick="confirmRetire('${type}')">CONFIRM</button></div>`);
+}
+async function recordPlayerEventClient(type,name,no,role){
+  const p=(state.data.players||[]).find(x=>x.name===name);
+  state.match.events=state.match.events||[];
+  state.match.events.push({EventType:type,InningsNo:no,Payload:JSON.stringify({playerId:p?p.playerId:'',playerName:name,role})});
+  await call('playerMatchEvent',state.matchId,no,type,p?p.playerId:'',name,{role});
+}
+async function saveParticipantsQuick(ins,s,n,b){
+  ins.Striker=s;ins.NonStriker=n;ins.Bowler=b;state.live=ins;
+  const f=(state.match.innings||[]).find(x=>Number(x.InningsNo)===Number(ins.InningsNo)&&String(x.Type||'NORMAL')===String(ins.Type||'NORMAL'));
+  if(f&&f!==ins){f.Striker=s;f.NonStriker=n;f.Bowler=b;}
+  await call('updateParticipants',state.matchId,ins.InningsNo,s,n,b);
+}
+async function confirmRetire(type){
+  const ins=currentInnings();if(!ins)return;const no=Number(ins.InningsNo),rp=$('retRep')&&$('retRep').value;
+  if(!rp)return toast('Choose the replacement.');
+  try{
+    if(type==='Bowler Retired'){
+      const old=ins.Bowler;await recordPlayerEventClient(type,old,no,'bowl');
+      await saveParticipantsQuick(ins,ins.Striker,ins.NonStriker,rp);
+      toast(old+' retired from bowling.');
+    }else{
+      const who=$('retWho').value;await recordPlayerEventClient(type,who,no,'bat');
+      const s=who===ins.Striker?rp:ins.Striker,n=who===ins.NonStriker?rp:ins.NonStriker;
+      await saveParticipantsQuick(ins,s,n,ins.Bowler);
+      toast(who+' — '+type+'.');
+    }
+    closeModal();renderLive();
+  }catch(e){toast(e.message||'Could not save.');}
+}
+function returnStart(){
+  const ins=currentInnings();if(!ins)return;const a=inningsAvail(ins.InningsNo);
+  const list=[...[...a.hurt].map(n=>({k:'bat',n})),...[...a.retBowl].map(n=>({k:'bowl',n}))];
+  if(!list.length)return showModal('RETURN',`<div class="note">No retired-hurt batter or retired bowler to return in this innings.</div>`);
+  showModal('RETURN A PLAYER',`<div class="formGrid"><div class="field"><label>PLAYER</label><select id="retBack" onchange="returnKindChanged()">${list.map(x=>`<option value="${x.k}|${escAttr(x.n)}">${esc(x.n)} — ${x.k==='bat'?'retired hurt batter':'retired bowler'}</option>`).join('')}</select></div><div class="field" id="retSlotF"><label>BATTER RETURNS</label><select id="retSlot"><option value="next">At the next wicket (becomes available)</option><option value="striker">Now — replaces striker</option><option value="non">Now — replaces non-striker</option></select></div></div><div class="actions"><button class="btn primary" onclick="confirmReturn()">CONFIRM RETURN</button></div>`);
+  returnKindChanged();
+}
+function returnKindChanged(){const v=$('retBack').value;$('retSlotF').style.display=v.startsWith('bat|')?'':'none';}
+async function confirmReturn(){
+  const ins=currentInnings();if(!ins)return;const no=Number(ins.InningsNo);
+  const v=$('retBack').value,k=v.split('|')[0],name=v.slice(k.length+1);
+  try{
+    await recordPlayerEventClient('PLAYER_RETURN',name,no,k);
+    if(k==='bat'){
+      const slot=$('retSlot').value;
+      if(slot==='striker')await saveParticipantsQuick(ins,name,ins.NonStriker,ins.Bowler);
+      else if(slot==='non')await saveParticipantsQuick(ins,ins.Striker,name,ins.Bowler);
+    }
+    closeModal();renderLive();toast(name+' is back.');
+  }catch(e){toast(e.message||'Could not save.');}
+}
 function openSwitchModal(){const m=state.match.match,ins=currentInnings();const squadIds=[...new Set(state.match.squads.map(x=>x.PlayerID))];showModal('SWITCH PLAYER TEAM',`<div class="note">A player may switch A → B → A → B multiple times. The switch takes effect from the next ball and previous deliveries remain unchanged.</div><div class="formGrid" style="margin-top:15px"><div class="field"><label>PLAYER</label><select id="swPlayer">${squadIds.map(id=>{const p=state.data.players.find(x=>x.playerId===id);return p?`<option value="${escAttr(p.playerId)}">${esc(p.name)}</option>`:''}).join('')}</select></div><div class="field"><label>FROM TEAM</label><select id="swFrom"><option>${esc(m.teamA)}</option><option>${esc(m.teamB)}</option></select></div><div class="field"><label>TO TEAM</label><select id="swTo"><option>${esc(m.teamB)}</option><option>${esc(m.teamA)}</option></select></div></div><div class="field" style="margin-top:12px"><label>REASON (optional)</label><input id="swReason"></div><div class="actions"><button class="btn purple" onclick="saveSwitch()">RECORD SWITCH</button></div><hr style="border-color:var(--line);margin:20px 0"><h3>Switch history</h3><div class="tableWrap"><table><tr><th>PLAYER</th><th>FROM</th><th>TO</th><th>INNINGS</th><th>SWITCH #</th></tr>${(state.match.transfers||[]).slice().reverse().map(x=>`<tr><td>${esc(x.PlayerName)}</td><td>${esc(x.FromTeam)}</td><td>${esc(x.ToTeam)}</td><td>${x.InningsNo}</td><td>${x.SwitchNo}</td></tr>`).join('')}</table></div>`)}
 async function saveSwitch(){try{await call('switchPlayerTeam',state.matchId,$('swPlayer').value,$('swTo').value,$('swFrom').value,currentInnings().InningsNo,$('swReason').value);state.match=await call('getMatch',state.matchId);closeModal();renderLive();toast('Team switch saved.') }catch(e){toast(e.message)}}
 async function drainPendingBeforeEnd(){
@@ -1309,9 +1449,33 @@ function openRulesModal(){const r=state.data.rules||[],p=state.data.ruleBooks||[
 function renderRules(){const r=state.data.rules||[],p=state.data.ruleBooks||[];$('rulesContent').innerHTML=`<h3>Typed Rules</h3><div class="ruleList">${r.length?r.map(x=>`<div class="ruleItem"><h3>RULE ${esc(x.RuleNo)}${x.Title?' — '+esc(x.Title):''}</h3><div class="ruleText">${esc(x.RuleText)}</div><div class="actions"><button class="btn small" onclick='openRuleEditor(${JSON.stringify(x)})'>EDIT</button><button class="btn small danger" onclick="deleteRuleUI('${escAttr(x.RuleID)}')">DELETE</button></div></div>`).join(''):'<div class="empty">No typed rules yet.</div>'}</div><hr style="border-color:var(--line);margin:24px 0"><h3>Uploaded PDF Rule Book</h3><div class="ruleList">${p.length?p.map(x=>`<div class="ruleItem"><h3>📄 ${esc(x.FileName)}</h3><div class="sub">Stored in Google Drive</div><div class="actions"><button class="btn small purple" onclick="viewPdf('${escAttr(x.FileID)}')">VIEW PDF</button><button class="btn small danger" onclick="deletePdfUI('${escAttr(x.RuleBookID)}')">DELETE</button></div></div>`).join(''):'<div class="empty">No PDF uploaded yet.</div>'}</div>`}
 function openRuleEditor(r){r=r||{};showModal(r.RuleID?'EDIT RULE':'TYPE RULE',`<div class="formGrid"><div class="field"><label>RULE NUMBER</label><input id="ruleNo" value="${escAttr(r.RuleNo||'')}"></div><div class="field"><label>TITLE</label><input id="ruleTitle" value="${escAttr(r.Title||'')}"></div></div><div class="field" style="margin-top:12px"><label>RULE TEXT</label><textarea id="ruleText">${esc(r.RuleText||'')}</textarea></div><div class="actions"><button class="btn primary" onclick="saveRuleUI('${escAttr(r.RuleID||'')}')">SAVE RULE</button></div>`)}async function saveRuleUI(id){try{state.data.rules=await call('saveRule',{ruleId:id,ruleNo:$('ruleNo').value,title:$('ruleTitle').value,ruleText:$('ruleText').value});closeModal();renderRules();toast('Rule saved to cloud.')}catch(e){toast(e.message)}}async function deleteRuleUI(id){const ok=await customConfirm('Delete this rule?','This rule will be removed from the cloud Rule Book.');if(!ok)return;state.data.rules=await call('deleteRule',id);renderRules();toast('Rule deleted.')}
 function uploadPdfRuleBook(){toast('PDF uploads will be enabled after the secure upload endpoint is added.');return;const i=document.createElement('input');i.type='file';i.accept='application/pdf';i.onchange=()=>{const f=i.files[0];if(!f)return;if(f.size>15*1024*1024)return toast('Keep the PDF under 15 MB.');const rd=new FileReader();rd.onload=async()=>{try{state.data.ruleBooks=await call('uploadRuleBook',{name:f.name,data:rd.result});renderRules();toast('PDF stored in Google Drive.')}catch(e){toast(e.message)}};rd.readAsDataURL(f)};i.click()}async function deletePdfUI(id){toast('PDF deletion is unavailable until the secure Drive endpoint is added.');return;const ok=await customConfirm('Delete this PDF from Drive?','The original PDF will be moved to the Drive trash.');if(!ok)return;state.data.ruleBooks=await call('deleteRuleBook',id);renderRules();toast('PDF deleted.')}function viewPdf(id){showModal('RULE BOOK PDF',`<div class="pdfViewer"><iframe src="https://drive.google.com/file/d/${encodeURIComponent(id)}/preview"></iframe></div>`)}
-async function loadStats(){try{const r=await call('getStatistics',{period:state.stat});$('rankRuns').innerHTML=rank(r.mostRuns,'runs');$('rankWickets').innerHTML=rank(r.mostWickets,'wickets');$('rankCatches').innerHTML=rank(r.mostCatches,'catches');const wl=r.winLead;$('winLeadBanner').innerHTML=wl?`<b>TEAM WIN STANDINGS:</b> ${esc(wl.team)} — ${wl.wins} wins${wl.runner!=='—'?` · ${esc(wl.lead)} win${wl.lead===1?'':'s'} ahead of ${esc(wl.runner)} (${wl.runnerWins})`:''}. <span class="sub">Completed matches only.</span>`:'No completed match wins recorded yet.';$('statsTables').innerHTML=r.fullPlayerHtml+`<h2>Team Performance</h2>`+tableClient(r.teamRecords,['Team','Matches','Wins','Losses','Draw/Tied','Win Difference'],x=>[x.team,x.matches,x.wins,x.losses,x.draws,x.winDifference])}catch(e){toast(e.message)}}
-async function generateStatsPdf(){const type=state.stat==='month'?'monthly':state.stat==='year'?'yearly':'overall';try{loading(true);const r=await call('generateReport',type,'','KBT_'+type+'_statistics');loading(false);showReportReady(r)}catch(e){loading(false);toast(e.message||'Could not generate statistics PDF.')}}async function generateRankingPdf(rankType){const period=state.stat==='month'?'monthly':state.stat==='year'?'yearly':'overall';const reportType=rankType==='mostRuns'?'mostRuns':'mostWickets';try{loading(true);const r=await call('generateReport',reportType,'','KBT_'+period+'_'+(reportType==='mostRuns'?'most_runs':'most_wickets'),state.stat);loading(false);showReportReady(r)}catch(e){loading(false);toast(e.message||'Could not generate ranking PDF.')}}function setStat(p,b){state.stat=p;document.querySelectorAll('[data-stat]').forEach(x=>x.classList.remove('active'));b.classList.add('active');loadStats()}function rank(a,k){return a.length?a.slice(0,10).map((x,i)=>`<div class="rankItem"><span>${i+1}. ${esc(x.name)}</span><b>${x[k]}</b></div>`).join(''):'<div class="empty">No data yet.</div>'}function tableClient(rows,heads,fn){return '<div class="tableWrap"><table><tr>'+heads.map(x=>'<th>'+x+'</th>').join('')+'</tr>'+rows.map(r=>'<tr>'+fn(r).map(x=>'<td>'+esc(x)+'</td>').join('')+'</tr>').join('')+'</table></div>'}
-function openReportChooser(){showModal('REPORTS & PDF',`<div class="formGrid"><div class="field"><label>REPORT TYPE</label><select id="repType"><option value="match">Current Match</option><option value="player">Overall Player</option><option value="monthly">Monthly</option><option value="yearly">Yearly</option><option value="overall">Overall / Career</option><option value="team">Team</option><option value="season">Season / League</option></select></div><div class="field"><label>FILENAME (optional)</label><input id="repName" placeholder="Auto-generated"></div><div class="field"><label>SHARING MESSAGE (optional)</label><input id="repMsg" placeholder="Auto-generated"></div></div><div class="actions"><button class="btn purple" onclick="generateChosenReport()">GENERATE PDF</button></div>`)}async function generateChosenReport(){const t=$('repType').value,id=t==='match'?state.matchId:'';try{loading(true);const r=await call('generateReport',t,id,$('repName').value,$('repMsg').value);loading(false);showReportReady(r)}catch(e){loading(false);toast(e.message)}}async function generateMatchPdf(id){try{loading(true);const r=await call('generateMatchReport',id,'','');loading(false);showReportReady(r)}catch(e){loading(false);toast(e.message)}}function showReportReady(r){showModal('REPORT READY',`<p><b>${esc(r.name)}</b></p><div class="field"><label>EDIT FILENAME</label><input id="outName" value="${escAttr(r.name.replace(/\.pdf$/i,''))}"></div><div class="field" style="margin-top:12px"><label>EDIT SHARING MESSAGE</label><input id="outMsg" value="${escAttr(r.message||'KBT Cricket League report')}"></div><div class="actions"><a class="btn primary" href="${escAttr(r.downloadUrl)}" target="_blank">DOWNLOAD PDF</a><button class="btn" onclick="renameOut('${escAttr(r.id)}')">SAVE FILENAME</button><button class="btn" onclick="toast('Sharing-message storage is not yet connected.')">SAVE MESSAGE (COMING SOON)</button><button class="btn" onclick="printPdf('${escAttr(r.url)}')">PRINT PDF</button><button class="btn purple" onclick="sharePdf('${escAttr(r.id)}')">SHARE PDF FILE</button></div><div class="note" style="margin-top:15px">Stored in Google Drive.</div>`)}async function saveReportMsg(reportId){if(!reportId)return toast('This report has no message record.');try{await call('updateReportMessage',reportId,$('outMsg').value);toast('Sharing message saved.')}catch(e){toast(e.message)}}async function renameOut(id){try{const r=await call('renameReportFile',id,$('outName').value);$('outName').value=r.name.replace(/\.pdf$/i,'');toast('Filename updated.')}catch(e){toast(e.message)}}function printPdf(u){window.open(u,'_blank')}async function sharePdf(id){try{const r=await call('getPdfBase64',id);const bytes=Uint8Array.from(atob(r.base64),c=>c.charCodeAt(0));const file=new File([bytes],r.name,{type:'application/pdf'});if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({title:'KBT Cricket League Report',text:$('outMsg')?.value||'KBT Cricket League report',files:[file]})}else toast('Native file sharing is unavailable. Use Download PDF.')}catch(e){toast('File sharing unavailable. Use Download PDF.')}}
+async function loadStats(){renderStatPicker();try{const r=await call('getStatistics',statFilter());$('rankRuns').innerHTML=rank(r.mostRuns,'runs');$('rankWickets').innerHTML=rank(r.mostWickets,'wickets');$('rankCatches').innerHTML=rank(r.mostCatches,'catches');const wl=r.winLead;$('winLeadBanner').innerHTML=wl?`<b>TEAM WIN STANDINGS:</b> ${esc(wl.team)} — ${wl.wins} wins${wl.runner!=='—'?` · ${esc(wl.lead)} win${wl.lead===1?'':'s'} ahead of ${esc(wl.runner)} (${wl.runnerWins})`:''}. <span class="sub">Completed matches only.</span>`:'No completed match wins recorded yet.';$('statsTables').innerHTML=r.fullPlayerHtml+`<h2>Team Performance</h2>`+tableClient(r.teamRecords,['Team','Matches','Wins','Losses','Draw/Tied','Win Difference'],x=>[x.team,x.matches,x.wins,x.losses,x.draws,x.winDifference])}catch(e){toast(e.message)}}
+async function generateStatsPdf(){const type=state.stat==='month'?'monthly':state.stat==='year'?'yearly':'overall';try{loading(true);const r=await call('generateReport',type,'','KBT_'+type+'_statistics',statFilter());loading(false);showReportReady(r)}catch(e){loading(false);toast(e.message||'Could not generate statistics PDF.')}}async function generateRankingPdf(rankType){const period=state.stat==='month'?'monthly':state.stat==='year'?'yearly':'overall';const reportType=rankType==='mostRuns'?'mostRuns':'mostWickets';try{loading(true);const r=await call('generateReport',reportType,'','KBT_'+period+'_'+(reportType==='mostRuns'?'most_runs':'most_wickets'),statFilter());loading(false);showReportReady(r)}catch(e){loading(false);toast(e.message||'Could not generate ranking PDF.')}}function statFilter(){const f={period:state.stat||'all'};if(f.period==='month')f.month=state.statMonth||curMonthIST();if(f.period==='year')f.year=Number(state.statYear)||new Date().getFullYear();return f}
+function renderStatPicker(){const el=$('statPicker');if(!el)return;
+  if(state.stat==='month'){el.innerHTML=`<div class="field" style="min-width:220px"><label>CHOOSE MONTH</label><input type="month" value="${state.statMonth||curMonthIST()}" onchange="state.statMonth=this.value;loadStats()"></div>`}
+  else if(state.stat==='year'){const cy=new Date().getFullYear(),ys=[...new Set(((state.data&&state.data.matches)||[]).map(m=>Number(m.year)).filter(Boolean).concat([cy]))].sort((a,b)=>b-a),v=Number(state.statYear)||cy;el.innerHTML=`<div class="field" style="min-width:220px"><label>CHOOSE YEAR</label><select onchange="state.statYear=this.value;loadStats()">${ys.map(y=>`<option ${y===v?'selected':''}>${y}</option>`).join('')}</select></div>`}
+  else el.innerHTML=''}
+function setStat(p,b){state.stat=p;document.querySelectorAll('[data-stat]').forEach(x=>x.classList.remove('active'));b.classList.add('active');loadStats()}function rank(a,k){return a.length?a.slice(0,10).map((x,i)=>`<div class="rankItem"><span>${i+1}. ${esc(x.name)}</span><b>${x[k]}</b></div>`).join(''):'<div class="empty">No data yet.</div>'}function tableClient(rows,heads,fn){return '<div class="tableWrap"><table><tr>'+heads.map(x=>'<th>'+x+'</th>').join('')+'</tr>'+rows.map(r=>'<tr>'+fn(r).map(x=>'<td>'+esc(x)+'</td>').join('')+'</tr>').join('')+'</table></div>'}
+function openReportChooser(){
+  showModal('REPORTS & PDF',`<div class="formGrid">
+    <div class="field"><label>REPORT TYPE</label><select id="repType" onchange="repTypeChanged()"><option value="match">Complete Match (current match)</option><option value="currentPlayers">Current Match – Player Report</option><option value="monthly">Monthly Player Report</option><option value="yearly">Year-wise Player Report</option><option value="overall">Overall / Career Player Report</option><option value="team">Team Report</option><option value="season">Season / League Report</option></select></div>
+    <div class="field" id="repMonthF"><label>MONTH</label><input id="repMonth" type="month" value="${curMonthIST()}"></div>
+    <div class="field" id="repYearF"><label>YEAR</label><input id="repYear" type="number" min="2000" max="2100" value="${new Date().getFullYear()}"></div>
+    <div class="field"><label>FILENAME (optional)</label><input id="repName" placeholder="Auto-generated"></div>
+    <div class="field"><label>SHARING MESSAGE (optional)</label><input id="repMsg" placeholder="Auto-generated"></div></div>
+    <div class="actions"><button class="btn purple" onclick="generateChosenReport()">GENERATE PDF</button></div>`);
+  repTypeChanged();
+}
+function repTypeChanged(){const t=$('repType').value;$('repMonthF').style.display=t==='monthly'?'':'none';$('repYearF').style.display=(t==='yearly'||t==='season')?'':'none'}
+async function generateChosenReport(){
+  const t=$('repType').value,needsMatch=(t==='match'||t==='currentPlayers');
+  if(needsMatch&&!state.matchId)return toast('Open a match first.');
+  let f={period:'all'};
+  if(t==='monthly')f={period:'month',month:$('repMonth').value||curMonthIST()};
+  if(t==='yearly'||t==='season')f={period:'year',year:Number($('repYear').value)||new Date().getFullYear()};
+  try{loading(true);const r=await call('generateReport',t,needsMatch?state.matchId:'',$('repName').value,f,$('repMsg').value);loading(false);showReportReady(r)}catch(e){loading(false);toast(e.message)}
+}
+async function generateMatchPdf(id){try{loading(true);const r=await call('generateMatchReport',id,'','');loading(false);showReportReady(r)}catch(e){loading(false);toast(e.message)}}function showReportReady(r){showModal('REPORT READY',`<p><b>${esc(r.name)}</b></p><div class="field"><label>EDIT FILENAME</label><input id="outName" value="${escAttr(r.name.replace(/\.pdf$/i,''))}"></div><div class="field" style="margin-top:12px"><label>EDIT SHARING MESSAGE</label><input id="outMsg" value="${escAttr(r.message||'KBT Cricket League report')}"></div><div class="actions"><a class="btn primary" href="${escAttr(r.downloadUrl)}" target="_blank">DOWNLOAD PDF</a><button class="btn" onclick="renameOut('${escAttr(r.id)}')">SAVE FILENAME</button><button class="btn" onclick="printPdf('${escAttr(r.url)}')">PRINT PDF</button><button class="btn purple" onclick="sharePdf('${escAttr(r.id)}')">SHARE PDF FILE</button></div><div class="note" style="margin-top:15px">Stored in Google Drive.</div>`)}async function saveReportMsg(reportId){if(!reportId)return toast('This report has no message record.');try{await call('updateReportMessage',reportId,$('outMsg').value);toast('Sharing message saved.')}catch(e){toast(e.message)}}async function renameOut(id){try{const r=await call('renameReportFile',id,$('outName').value);$('outName').value=r.name.replace(/\.pdf$/i,'');toast('Filename updated.')}catch(e){toast(e.message)}}function printPdf(u){window.open(u,'_blank')}async function sharePdf(id){try{const r=await call('getPdfBase64',id);const bytes=Uint8Array.from(atob(r.base64),c=>c.charCodeAt(0));const file=new File([bytes],r.name,{type:'application/pdf'});if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({title:'KBT Cricket League Report',text:$('outMsg')?.value||'KBT Cricket League report',files:[file]})}else toast('Native file sharing is unavailable. Use Download PDF.')}catch(e){toast('File sharing unavailable. Use Download PDF.')}}
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
-setInterval(()=>{$('clock').textContent=new Date().toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',hour12:false}).replace(',','; ')},1000);setInterval(flushQueue,3000);boot();
+setInterval(()=>{$('clock').textContent=new Date().toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',hour12:false}).replace(',','; ')},1000);try{$('nmOversBox').innerHTML=oversPicker('nmOvers',Number(localStorage.getItem('KBT_FIRST_OVERS'))||10,'FIRST INNINGS OVERS (3–20) — chosen before the match starts')}catch(e){}setInterval(flushQueue,3000);boot();
 </script></body></html>
